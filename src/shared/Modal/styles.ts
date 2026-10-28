@@ -8,11 +8,13 @@ export const Overlay = styled.div`
   left: 0;
   width: 100%;
   min-height: 100dvh;
+
+  // без z-index элементы страницы с z-index (например инпуты радио MUI) рисуются поверх модалки
+  z-index: 100;
 `;
 
 export const Wrap = styled.div`
   width: calc(100% - 120px);
-  min-height: 300px;
 
   background-color: ${colors.purple};
   border: 1px solid ${colors.grey};

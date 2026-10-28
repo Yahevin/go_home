@@ -1,13 +1,18 @@
 import store from 'store2';
 import { create } from 'zustand';
 import { Drink } from 'src/types';
-import { stage, Stage } from 'src/constants/stages';
+import { Stage } from 'src/constants/stages';
 import { valueTable } from 'src/constants/timeValues';
 import { LevelKeys, levelTableKeys } from 'src/constants/levels';
-import { selected_level, selected_weight, tips_visibility, current_drinks } from 'src/constants/storeKeys';
-import { initialStrength, initialVolume, volumeScale, strengthScale } from 'src/utils/inputScale';
+import { drinks as drinks_key, selected_level, selected_weight, tips_visibility } from 'src/constants/storeKeys';
+import { initialStrength, initialVolume, strengthScale, volumeScale } from 'src/utils/inputScale';
+import { initSession } from 'src/utils/initSession';
+
+// инициализация сессии (миграция, просрочка, «начало») должна отработать до создания стора
+const initialSession = initSession();
 
 interface StoreType {
+  //
   currentStage: Stage;
   setCurrentStage: (stage: Stage) => void;
   // resistance level
@@ -25,16 +30,17 @@ interface StoreType {
   // alcohol
   concentration: number;
   setConcentration: (val: number) => void;
-  // undone drinks status
-  currentDrinks: Drink[];
-  setCurrentDrinks: (val: Drink[]) => void;
+  // all drinks list
+  drinks: Drink[];
+  setDrinks: (val: Drink[]) => void;
   // tips visibility
   isVisibleTips: boolean;
   setVisibleTips: () => void;
 }
 
 export const useStore = create<StoreType>()((set) => ({
-  currentStage: stage.INITIAL,
+  //
+  currentStage: initialSession.stage,
   setCurrentStage: (val) => set({ currentStage: val }),
   //
   level: store.get(selected_level) ?? levelTableKeys.b,
@@ -57,14 +63,14 @@ export const useStore = create<StoreType>()((set) => ({
   time: valueTable[0].value,
   setTime: (val) => set({ time: val }),
   //
-  concentration: 0,
+  concentration: initialSession.concentration,
   setConcentration: (val) => set({ concentration: val }),
   //
-  currentDrinks: store.get(current_drinks) ?? [],
-  setCurrentDrinks: (val) => {
-    store.set(current_drinks, val);
+  drinks: initialSession.drinks,
+  setDrinks: (val) => {
+    store.set(drinks_key, val);
 
-    return set({ currentDrinks: val });
+    return set({ drinks: val });
   },
   //
   isVisibleTips: store.get(tips_visibility) ?? true,

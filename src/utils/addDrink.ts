@@ -1,11 +1,11 @@
 import { useStore } from 'src/hooks/useStore';
+import { updateConcentration } from 'src/utils/updateConcentration';
 import { v4 as uuid } from 'uuid';
 
 export const addDrink = () => {
-  const { strength, volume, currentDrinks, setCurrentDrinks } = useStore.getState();
+  const { strength, volume, time, drinks, setDrinks } = useStore.getState();
 
-  setCurrentDrinks([
-    ...currentDrinks,
-    { volume, strength, percentage: 0, id: uuid(), timestamp: new Date().getTime() },
-  ]);
+  setDrinks([...drinks, { volume, strength, percentage: 100, id: uuid(), timestamp: new Date().getTime() - time }]);
+
+  updateConcentration();
 };

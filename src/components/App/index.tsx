@@ -1,12 +1,12 @@
 import React, { useMemo } from 'react';
 import { stage } from 'src/constants/stages';
 import { useStore } from 'src/hooks/useStore';
-import { History } from 'src/components/History';
 import { SideMenu } from 'src/components/SideMenu';
 import { InitialScreen } from 'src/components/InitialScreen';
 import { PrepareScreen } from 'src/components/PrepareScreen';
 import { SelectLevelScreen } from 'src/components/SelectLevelScreen';
 import { IntoxicationInfo } from 'src/components/IntoxicationInfo';
+import { GraphScreen } from 'src/components/GraphScreen';
 import { Counter } from './Counter';
 import { Download } from './Download';
 import { Content, Wrap } from './styles';
@@ -29,8 +29,8 @@ export const App = () => {
       case stage.INTOXICATION_INFO: {
         return () => <IntoxicationInfo />;
       }
-      case stage.HISTORY: {
-        return () => <History />;
+      case stage.GRAPH: {
+        return () => <GraphScreen />;
       }
     }
   }, [currentStage]);

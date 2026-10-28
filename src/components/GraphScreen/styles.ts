@@ -4,17 +4,17 @@ import colors from 'src/constants/colors';
 import { Description } from 'src/shared/Description';
 import { ButtonShared, ButtonType } from 'src/shared/Button';
 
-export const Wrap = Description(text.HISTORY_PAGE);
-
-export const Button: ButtonType = styled(ButtonShared)`
-  margin: 24px auto;
+export const Wrap = styled(Description(text.GRAPH))`
+  margin-top: 20px;
 `;
 
-export const Item = styled.div`
-  text-align: center;
-  color: ${colors.yellow};
+export const Empty = styled.div`
+  margin-top: 40px;
 
-  & + & {
-    margin-top: 12px;
-  }
+  color: ${colors.white};
+  text-align: center;
+`;
+
+export const Button: ButtonType = styled(ButtonShared)`
+  margin: 24px auto 0 auto;
 `;

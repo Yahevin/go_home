@@ -1,25 +1,24 @@
 import React from 'react';
-import store from 'store2';
 
 import Undo from '@mui/icons-material/Undo';
-import HistoryIcon from '@mui/icons-material/History';
 import AltRouteIcon from '@mui/icons-material/AltRoute';
 import AutorenewIcon from '@mui/icons-material/Autorenew';
 import LocalLibraryIcon from '@mui/icons-material/LocalLibrary';
+import QueryStatsIcon from '@mui/icons-material/QueryStats';
 import VisibilityOffIcon from '@mui/icons-material/VisibilityOff';
 import VisibilityIcon from '@mui/icons-material/Visibility';
 
 import text from 'src/constants/text';
 import { stage } from 'src/constants/stages';
-import { drink_notes } from 'src/constants/storeKeys';
 import { useStore } from 'src/hooks/useStore';
 import { ButtonShared as Button } from 'src/shared/Button';
 import { updateConcentration } from 'src/utils/updateConcentration';
+import { isSessionStart } from 'src/utils/sessionRecord';
 import { Wrap, Spacer, ButtonSX } from './styles';
 
 export const MenuContent = () => {
   const setCurrentStage = useStore((state) => state.setCurrentStage);
-  const setCurrentDrinks = useStore((state) => state.setCurrentDrinks);
+  const setDrinks = useStore((state) => state.setDrinks);
   const setConcentration = useStore((state) => state.setConcentration);
   const isVisibleTips = useStore((state) => state.isVisibleTips);
   const setVisibleTips = useStore((state) => state.setVisibleTips);
@@ -32,8 +31,8 @@ export const MenuContent = () => {
     setCurrentStage(stage.INTOXICATION_INFO);
   };
 
-  const handleHistory = () => {
-    setCurrentStage(stage.HISTORY);
+  const handleGraph = () => {
+    setCurrentStage(stage.GRAPH);
   };
 
   const handleTips = () => {
@@ -41,15 +40,19 @@ export const MenuContent = () => {
   };
 
   const handleBackward = () => {
-    const drinks = store.get(drink_notes);
-    store.set(drink_notes, drinks.slice(0, -1));
+    const { drinks, setDrinks } = useStore.getState();
+    const last = drinks[drinks.length - 1];
+
+    // «начало» не отменяем: без него сессия теряет точку отсчета
+    if (last && !isSessionStart(last)) {
+      setDrinks(drinks.slice(0, -1));
+    }
     updateConcentration();
   };
 
   const handleReset = () => {
-    store.set(drink_notes, []);
-    setCurrentDrinks([]);
-    setCurrentStage(stage.PREPARE_TO_INPUT);
+    setDrinks([]);
+    setCurrentStage(stage.INITIAL);
     setConcentration(0);
   };
 
@@ -63,8 +66,8 @@ export const MenuContent = () => {
         <LocalLibraryIcon /> {text.INTOXICATION_INFO}
       </Button>
 
-      <Button variant={'text'} color="secondary" onClick={handleHistory} sx={ButtonSX}>
-        <HistoryIcon /> {text.HISTORY}
+      <Button variant={'text'} color="secondary" onClick={handleGraph} sx={ButtonSX}>
+        <QueryStatsIcon /> {text.GRAPH}
       </Button>
 
       <Button variant={'text'} color="secondary" onClick={handleTips} sx={ButtonSX}>

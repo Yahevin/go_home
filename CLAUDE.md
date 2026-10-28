@@ -1,0 +1,42 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## Project
+
+«go_home» — a Russian-language alcohol counter PWA (React 18 + TypeScript, Create React App). It tracks drinks and computes blood alcohol concentration (‰) in real time, subtracting alcohol already neutralized by the body. Deployed to GitHub Pages at https://yahevin.github.io/go_home.
+
+## Commands
+
+- `yarn start` — dev server (CRA)
+- `yarn build` — production build (`.env` sets `PUBLIC_URL` for GitHub Pages; deployment goes to the `build` branch)
+- No test infrastructure. ESLint/Prettier configs exist but no lint script; run `npx eslint src --ext .ts,.tsx` if needed.
+
+Prettier: single quotes, semicolons, 2-space indent, 120 print width, es5 trailing commas.
+
+## Architecture
+
+**No router.** Navigation is stage-based: `currentStage` in the zustand store switches screens inside `src/components/App/index.tsx` (`INITIAL` → `SELECT_LEVEL` → `PREPARE_TO_INPUT`; `INTOXICATION_INFO` and `GRAPH` reachable via SideMenu). Stages are defined in `src/constants/stages.ts`.
+
+**State: `src/hooks/useStore.ts`** — a single zustand store. Slices that must survive reloads (level, weight, tips visibility, drinks) persist to localStorage via `store2` directly inside their setters, using keys from `src/constants/storeKeys.ts`. Input slices (volume/strength/time) and concentration are ephemeral. `currentStage` is ephemeral but **derived at load** by `initSession.ts` (runs before the store is created): no drinks or computed concentration ≤ 0 → wipe `drinks` + welcome screen (`INITIAL`); active session → straight to `PREPARE_TO_INPUT`. Outside React, access state imperatively via `useStore.getState()` (see utils).
+
+**One drink record type (`src/types/index.ts`):** `Drink = {id, timestamp, volume, strength, percentage, kind?}` — every entry lives in the store + LS key `drinks`, kept in append order ("undo last input" drops the last element, never the «начало» record); the on-page list displays a newest-first sorted copy. `percentage` is the share of the drink actually consumed (new entries default to 100). A record with `kind: 'start'` is the session anchor «начало» (zero volume/strength; created by «Приступим!» via `startSession.ts`; in the list it renders date-only, edits time-only, no delete). `migrateDrinks.ts` runs once at store init (now via `initSession`), merging legacy `drink_notes`/`current_drinks` keys into `drinks`; `initSession` also synthesizes a «начало» for legacy drink data lacking one. `Note` type is kept only for that migration.
+
+**Domain logic lives in `src/utils/`:**
+- `computeConcentration.ts` — the pure calculation core (works without the store; `getConcentration.ts` is a thin wrapper reading the store). Takes the drinks list (each contributing `volume × percentage / 100`), keeps the whole session when a «начало» record exists (`getActualNotes`; otherwise the last 8 hours), sorts by timestamp, then walks the timeline adding pure ethanol (`getAlcoholVolume`) and subtracting neutralized amounts (`getResurrection` = level speed × hours × weight). The subtraction clock starts at the «начало» anchor: the pre-first-drink deficit is **not** floored at 0 and is absorbed by the first drink (models drinking before the app was opened); after each drink the accumulator floors at 0. Returns `alcoholVolume` (g) and `concentration` (‰ = volume / weight).
+- `addDrink.ts` / `removeDrink.ts` / `updateDrink.ts` — list mutations; all call `updateConcentration()` after `setDrinks`.
+- `useUpdateCounter` (hook) — recomputes concentration every 3 s so the header counter ticks down as alcohol metabolizes.
+- `inputScale.ts` — volume/strength sliders are non-linear; raw slider values map to real values via `strengthScale`/`volumeScale`, and back via `inverseStrengthScale`/`inverseVolumeScale` (used to seed the edit modal).
+
+**Styling is dual and intentional:**
+- Screen components use `styled-components` (each component folder has `index.tsx` + `styles.ts`)
+- `src/shared/` primitives (Button, FormControl, …) use MUI's `materialStyled`
+- MUI is wired to styled-components as its style engine via the `@mui/styled-engine` → `@mui/styled-engine-sc` alias (package.json `resolutions` **and** tsconfig `paths`) — don't remove either side of that pairing.
+
+**Layout:** `src/components/<Screen>/` with nested children, `src/shared/` shared styled primitives, `src/constants/` (theme, colors, all UI strings in `text.ts`, level table, time presets), `src/utils/` domain logic. The main screen (`PrepareScreen`) is a single static input flow (volume/strength sliders + "time ago" radios) with the editable drink history list (`DrinksList`) below; editing an entry opens `EditDrinkModal` over the shared `Modal` (portals into `#overlay`).
+
+## Conventions
+
+- UI strings and code comments are in Russian; all user-facing text is centralized in `src/constants/text.ts` — add new strings there, not inline.
+- Imports use the `src/*` path alias (configured in tsconfig `baseUrl`/`paths`).
+- Resistance "levels" (a–d) map to neutralization speeds in `src/constants/levels.ts`; weight default is 80 kg.

@@ -1,5 +1,4 @@
 import React, { useState } from 'react';
-import store from 'store2';
 import { FormControlLabel, RadioGroup } from '@mui/material';
 
 import text from 'src/constants/text';
@@ -12,7 +11,7 @@ import { FormControl } from 'src/shared/FormControl';
 import { marksWeight } from 'src/components/SelectLevelScreen/constants';
 import { Slider } from 'src/components/PrepareScreen/ValueInput/styles';
 
-import { Button, SX, DescriptionLevel, DescriptionWeight } from './styles';
+import { Button, DescriptionLevel, DescriptionWeight, SX } from './styles';
 import { RadioBtn } from './Radio';
 
 export const SelectLevelScreen = () => {
@@ -26,6 +25,10 @@ export const SelectLevelScreen = () => {
   const [weightState, setWeightState] = useState(weight);
 
   const handleClick = () => {
+    // фиксируем выбранные значения, даже если контролы не трогали
+    setLevel(level);
+    setWeight(weightState);
+
     setCurrentStage(stage.PREPARE_TO_INPUT);
   };
 

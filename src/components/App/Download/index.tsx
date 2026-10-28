@@ -3,8 +3,14 @@ import DownloadIcon from '@mui/icons-material/Download';
 import Button from '@mui/material/Button';
 import { Wrap } from './styles';
 
+// событие установки PWA (без стандартного типа в lib.dom)
+type BeforeInstallPromptEvent = Event & {
+  prompt: () => Promise<void>;
+  userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
+};
+
 export const Download = () => {
-  const deferredPrompt = useRef<any>();
+  const deferredPrompt = useRef<BeforeInstallPromptEvent | null>(null);
   const [isStandAlone, setIsStandAlone] = useState(true);
 
   useEffect(() => {
@@ -19,8 +25,8 @@ export const Download = () => {
   }, []);
 
   useEffect(() => {
-    const handler = (e: any) => {
-      deferredPrompt.current = e;
+    const handler = (e: Event) => {
+      deferredPrompt.current = e as BeforeInstallPromptEvent;
       setIsStandAlone(false);
     };
 
