@@ -1,0 +1,108 @@
+"""Модуль return: детерминированная сборка финального ответа из выводов агентов.
+
+Вся арифметика (объём = количество × объём единицы), клампы, резолв крепости
+и генерация уточняющих вопросов — чистый Python, без LLM: числа не должны галлюцинироваться.
+"""
+
+import re
+
+from app.config import settings
+from app.crew.fallbacks import fallback_abv
+from app.crew.models import AbvLookup, IntentResult
+from app.schemas import Clarification, ParsedDrink, ParseResponse
+
+CLOCK_TIME_RE = re.compile(r'^([01]?\d|2[0-3]):([0-5]\d)$')
+MAX_VOLUME_L = 5.0  # разумный потолок одного «напитка»
+MAX_STRENGTH = 96.0
+MAX_MINUTES_AGO = 7 * 24 * 60  # неделя — дальше считаем, что это другая сессия
+
+
+def assemble(intent: IntentResult, lookups: list[AbvLookup]) -> ParseResponse:
+    lookup_map = {l.drink_name.lower().strip(): l for l in lookups}
+    drinks: list[ParsedDrink] = []
+    questions: list[Clarification] = []
+    notes: list[str] = []
+
+    for idx, d in enumerate(intent.drinks[: settings.max_drinks_per_request]):
+        # --- объём: считаем в коде ---
+        if not d.unit_volume_liters or d.unit_volume_liters <= 0 or d.quantity <= 0:
+            questions.append(
+                Clarification(
+                    field='volume',
+                    question=f'Сколько именно выпито: «{d.raw_description}»? Укажи объём',
+                    drink_index=idx,
+                )
+            )
+            continue
+        volume = round(d.quantity * d.unit_volume_liters, 3)
+        if volume > MAX_VOLUME_L:
+            volume = MAX_VOLUME_L
+            notes.append(f'объём «{d.raw_description}» ограничен {MAX_VOLUME_L} л')
+
+        # --- время: ровно одно из двух полей ---
+        minutes_ago = d.minutes_ago if (d.minutes_ago is not None and d.minutes_ago >= 0) else None
+        if minutes_ago is not None and minutes_ago > MAX_MINUTES_AGO:
+            minutes_ago = MAX_MINUTES_AGO
+            notes.append('давность выпитого ограничена неделей')
+        clock_time = d.clock_time if (d.clock_time and CLOCK_TIME_RE.match(d.clock_time)) else None
+        if (minutes_ago is None) == (clock_time is None):
+            questions.append(
+                Clarification(
+                    field='time',
+                    question=f'Когда выпито: «{d.raw_description}»? Укажи время',
+                    drink_index=idx,
+                )
+            )
+            continue
+
+        # --- крепость: названа в фразе → найдена поиском → fallback-таблица ---
+        if d.strength_percent is not None:
+            strength, source = float(d.strength_percent), 'specified'
+        else:
+            lookup = lookup_map.get(d.drink_name.lower().strip())
+            table_value = fallback_abv(d.drink_name)
+            if lookup and lookup.strength_percent is not None:
+                strength, source = float(lookup.strength_percent), 'searched'
+                notes.append(f'крепость «{d.drink_name}» найдена поиском: {strength:g}%')
+            elif table_value is not None:
+                strength, source = table_value, 'fallback'
+                notes.append(f'крепость «{d.drink_name}» взята из таблицы типичных значений: {table_value:g}%')
+            else:
+                questions.append(
+                    Clarification(
+                        field='strength',
+                        question=f'Какая крепость у «{d.drink_name}»? Укажи в градусах',
+                        drink_index=idx,
+                    )
+                )
+                continue
+
+        if strength <= 0:
+            questions.append(
+                Clarification(field='strength', question=f'Какая крепость у «{d.drink_name}»?', drink_index=idx)
+            )
+            continue
+        if strength > MAX_STRENGTH:
+            strength = MAX_STRENGTH
+            notes.append(f'крепость «{d.raw_description}» ограничена {MAX_STRENGTH:g}°')
+
+        drinks.append(
+            ParsedDrink(
+                volume=volume,
+                strength=round(strength, 1),
+                percentage=100,
+                raw_description=d.raw_description,
+                minutes_ago=minutes_ago,
+                clock_time=clock_time,
+                strength_source=source,
+            )
+        )
+
+    if drinks:
+        status = 'parsed'
+    elif questions:
+        status = 'needs_clarification'
+    else:
+        status = 'empty'
+
+    return ParseResponse(status=status, drinks=drinks, questions=questions, notes=notes)

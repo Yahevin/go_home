@@ -2,3 +2,10 @@
 /yarn-error.log
 node_modules
 .idea
+
+# python backend
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+backend/.env

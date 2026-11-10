@@ -1,0 +1,10 @@
+services:
+  assistant:
+    build: .
+    image: go-home-backend
+    container_name: go-home-assistant
+    env_file: .env
+    ports:
+      - '8000:8000'
+    mem_limit: 1g
+    restart: unless-stopped

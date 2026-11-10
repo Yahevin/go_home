@@ -1,0 +1,117 @@
+"""Тесты модуля return — только чистая логика, без сети и LLM."""
+
+from app.crew.assembler import assemble
+from app.crew.models import AbvLookup, IntentDrink, IntentResult
+
+
+def _drink(**kwargs) -> IntentDrink:
+    base = dict(
+        raw_description='два бокала пива',
+        drink_name='пиво',
+        quantity=2,
+        unit_volume_liters=0.5,
+        strength_percent=None,
+        minutes_ago=60,
+        clock_time=None,
+    )
+    base.update(kwargs)
+    return IntentDrink(**base)
+
+
+def test_two_drinks_full_info():
+    intent = IntentResult(
+        drinks=[
+            _drink(),  # два бокала пива, крепость не названа
+            _drink(
+                raw_description='рюмка водки',
+                drink_name='водка',
+                quantity=1,
+                unit_volume_liters=0.05,
+                strength_percent=40.0,
+            ),
+        ]
+    )
+    resp = assemble(intent, [])
+    assert resp.status == 'parsed'
+    assert len(resp.drinks) == 2
+    assert resp.drinks[0].volume == 1.0
+    assert resp.drinks[0].strength == 5.0  # fallback-таблица
+    assert resp.drinks[0].strength_source == 'fallback'
+    assert resp.drinks[0].minutes_ago == 60
+    assert resp.drinks[1].volume == 0.05
+    assert resp.drinks[1].strength == 40.0
+    assert resp.drinks[1].strength_source == 'specified'
+
+
+def test_missing_volume_asks_question():
+    intent = IntentResult(drinks=[_drink(unit_volume_liters=None)])
+    resp = assemble(intent, [])
+    assert resp.status == 'needs_clarification'
+    assert resp.drinks == []
+    assert resp.questions[0].field == 'volume'
+
+
+def test_searched_strength_used_over_fallback():
+    intent = IntentResult(drinks=[_drink(drink_name='жигулёвское')])
+    resp = assemble(intent, [AbvLookup(drink_name='жигулёвское', strength_percent=4.7)])
+    assert resp.status == 'parsed'
+    assert resp.drinks[0].strength == 4.7
+    assert resp.drinks[0].strength_source == 'searched'
+    assert any('поиск' in n for n in resp.notes)
+
+
+def test_unknown_strength_without_any_source_asks():
+    intent = IntentResult(drinks=[_drink(drink_name='квасной эликсир')])
+    resp = assemble(intent, [])
+    assert resp.status == 'needs_clarification'
+    assert resp.questions[0].field == 'strength'
+
+
+def test_missing_time_asks_question():
+    intent = IntentResult(drinks=[_drink(minutes_ago=None, clock_time=None)])
+    resp = assemble(intent, [])
+    assert resp.status == 'needs_clarification'
+    assert resp.questions[0].field == 'time'
+
+
+def test_both_times_set_asks_question():
+    intent = IntentResult(drinks=[_drink(minutes_ago=30, clock_time='20:30')])
+    resp = assemble(intent, [])
+    assert resp.questions[0].field == 'time'
+
+
+def test_invalid_clock_time_treated_as_missing():
+    intent = IntentResult(drinks=[_drink(minutes_ago=None, clock_time='25:99')])
+    resp = assemble(intent, [])
+    assert resp.questions[0].field == 'time'
+
+
+def test_valid_clock_time():
+    intent = IntentResult(drinks=[_drink(minutes_ago=None, clock_time='20:30')])
+    resp = assemble(intent, [])
+    assert resp.drinks[0].clock_time == '20:30'
+    assert resp.drinks[0].minutes_ago is None
+
+
+def test_volume_clamped():
+    intent = IntentResult(drinks=[_drink(quantity=10, unit_volume_liters=0.5)])  # 5 л
+    resp = assemble(intent, [])
+    assert resp.drinks[0].volume == 3.0
+    assert any('ограничен' in n for n in resp.notes)
+
+
+def test_strength_clamped():
+    intent = IntentResult(drinks=[_drink(drink_name='самогон', strength_percent=120.0)])
+    resp = assemble(intent, [])
+    assert resp.drinks[0].strength == 96.0
+
+
+def test_empty_intent():
+    resp = assemble(IntentResult(drinks=[]), [])
+    assert resp.status == 'empty'
+
+
+def test_max_drinks_per_request():
+    intent = IntentResult(drinks=[_drink(raw_description=f'пиво {i}', drink_name='пиво') for i in range(10)])
+    resp = assemble(intent, [])
+    assert len(resp.drinks) == 5  # settings.max_drinks_per_request по умолчанию
