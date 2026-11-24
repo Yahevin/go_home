@@ -7,6 +7,7 @@ import { PrepareScreen } from 'src/components/PrepareScreen';
 import { SelectLevelScreen } from 'src/components/SelectLevelScreen';
 import { IntoxicationInfo } from 'src/components/IntoxicationInfo';
 import { GraphScreen } from 'src/components/GraphScreen';
+import { AssistantScreen } from 'src/components/AssistantScreen';
 import { Counter } from './Counter';
 import { Download } from './Download';
 import { Content, Wrap } from './styles';
@@ -31,6 +32,9 @@ export const App = () => {
       }
       case stage.GRAPH: {
         return () => <GraphScreen />;
+      }
+      case stage.ASSISTANT: {
+        return () => <AssistantScreen />;
       }
     }
   }, [currentStage]);

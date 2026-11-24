@@ -5,6 +5,7 @@ import AltRouteIcon from '@mui/icons-material/AltRoute';
 import AutorenewIcon from '@mui/icons-material/Autorenew';
 import LocalLibraryIcon from '@mui/icons-material/LocalLibrary';
 import QueryStatsIcon from '@mui/icons-material/QueryStats';
+import SmartToyIcon from '@mui/icons-material/SmartToy';
 import VisibilityOffIcon from '@mui/icons-material/VisibilityOff';
 import VisibilityIcon from '@mui/icons-material/Visibility';
 
@@ -20,6 +21,7 @@ export const MenuContent = () => {
   const setCurrentStage = useStore((state) => state.setCurrentStage);
   const setDrinks = useStore((state) => state.setDrinks);
   const setConcentration = useStore((state) => state.setConcentration);
+  const setMessages = useStore((state) => state.setMessages);
   const isVisibleTips = useStore((state) => state.isVisibleTips);
   const setVisibleTips = useStore((state) => state.setVisibleTips);
 
@@ -33,6 +35,10 @@ export const MenuContent = () => {
 
   const handleGraph = () => {
     setCurrentStage(stage.GRAPH);
+  };
+
+  const handleAssistant = () => {
+    setCurrentStage(stage.ASSISTANT);
   };
 
   const handleTips = () => {
@@ -52,6 +58,7 @@ export const MenuContent = () => {
 
   const handleReset = () => {
     setDrinks([]);
+    setMessages([]);
     setCurrentStage(stage.INITIAL);
     setConcentration(0);
   };
@@ -68,6 +75,10 @@ export const MenuContent = () => {
 
       <Button variant={'text'} color="secondary" onClick={handleGraph} sx={ButtonSX}>
         <QueryStatsIcon /> {text.GRAPH}
+      </Button>
+
+      <Button variant={'text'} color="secondary" onClick={handleAssistant} sx={ButtonSX}>
+        <SmartToyIcon /> {text.ASSISTANT_MENU}
       </Button>
 
       <Button variant={'text'} color="secondary" onClick={handleTips} sx={ButtonSX}>

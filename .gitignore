@@ -9,3 +9,6 @@ __pycache__/
 *.py[cod]
 .pytest_cache/
 backend/.env
+
+# локальные значения env (токен ассистента и пр.)
+.env.local

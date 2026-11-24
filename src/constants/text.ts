@@ -54,6 +54,27 @@ const text = {
   CHART_FORECAST: 'Прогноз',
   GRAPH_DESCRIPTION: 'Сплошная линия — уже накопленные промилли, пунктир — прогноз выведения до нуля',
   EMPTY_GRAPH: 'Протокол пуст: графику нечего показать. Внеси хотя бы одну запись',
+  // assistant page
+  ASSISTANT_MENU: 'Ассистент',
+  ASSISTANT_TITLE: 'Ассистент',
+  ASSISTANT_PLACEHOLDER: 'Опиши выпитое...',
+  ASSISTANT_GREETING:
+    'Опиши своими словами, что и когда было выпито — например, «час назад выпил два бокала пива». ' +
+    'Я распознаю напитки и внесу их в протокол. Если пойму размыто — переспрошу, просто ответь следующим сообщением',
+  ASSISTANT_SEND: 'Отправить',
+  ASSISTANT_THINKING: 'думает',
+  ASSISTANT_CANCEL: 'Отменить',
+  ASSISTANT_APPLIED: 'Внесено. Дионис одобряет',
+  ASSISTANT_EMPTY: 'Тут ни грамма алкоголя. Либо скромничаешь, либо формулируй четче — клянусь Дионисом',
+  ASSISTANT_ERROR_RATE_LIMIT: 'Слишком часто. Дай ассистенту выдохнуть пару минут и попробуй снова',
+  ASSISTANT_ERROR_PARSE: 'Ассистент не смог разобрать фразу. Переформулируй попроще',
+  ASSISTANT_ERROR_NO_KEY: 'Ассистент на сервере без ключа. Администратору пора его выдать',
+  ASSISTANT_ERROR_TIMEOUT: 'Дионис задумался слишком надолго, попробуй еще раз',
+  ASSISTANT_ERROR_VALIDATION: 'Кажется, сообщение пустое или слишком длинное',
+  ASSISTANT_ERROR_NETWORK: 'Сеть подвела. Проверь интернет и попробуй снова',
+  ASSISTANT_SOURCE_SPECIFIED: 'как сказал',
+  ASSISTANT_SOURCE_SEARCHED: 'нашли в справочнике',
+  ASSISTANT_SOURCE_FALLBACK: 'на глаз',
 };
 
 export default text;

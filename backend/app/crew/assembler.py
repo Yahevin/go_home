@@ -17,8 +17,17 @@ MAX_STRENGTH = 96.0
 MAX_MINUTES_AGO = 7 * 24 * 60  # неделя — дальше считаем, что это другая сессия
 
 
+def _match_lookup(drink_name: str, lookups: list[AbvLookup]) -> AbvLookup | None:
+    """Extractor может вернуть имя как на странице («Lost Pumpkins») - сшиваем нестрого."""
+    name = drink_name.lower().strip()
+    for lookup in lookups:
+        candidate = lookup.drink_name.lower().strip()
+        if name == candidate or name in candidate or candidate in name:
+            return lookup
+    return None
+
+
 def assemble(intent: IntentResult, lookups: list[AbvLookup]) -> ParseResponse:
-    lookup_map = {l.drink_name.lower().strip(): l for l in lookups}
     drinks: list[ParsedDrink] = []
     questions: list[Clarification] = []
     notes: list[str] = []
@@ -59,7 +68,7 @@ def assemble(intent: IntentResult, lookups: list[AbvLookup]) -> ParseResponse:
         if d.strength_percent is not None:
             strength, source = float(d.strength_percent), 'specified'
         else:
-            lookup = lookup_map.get(d.drink_name.lower().strip())
+            lookup = _match_lookup(d.drink_name, lookups)
             table_value = fallback_abv(d.drink_name)
             if lookup and lookup.strength_percent is not None:
                 strength, source = float(lookup.strength_percent), 'searched'

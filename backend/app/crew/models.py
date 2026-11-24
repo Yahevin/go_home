@@ -10,6 +10,10 @@ class IntentDrink(BaseModel):
     drink_name: str = Field(
         description='Нормализованное название напитка: «пиво», «жигулёвское», «вермут», «Martini Bianco»'
     )
+    kind_hint: str = Field(
+        default='напиток',
+        description='Категория: пиво / вино / крепкий / коктейль / сидр / прочее; уточняет веб-поиск',
+    )
     quantity: float = Field(default=1, description='Количество единиц: «два бокала» → 2')
     unit_volume_liters: float | None = Field(
         default=None,

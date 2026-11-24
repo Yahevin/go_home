@@ -1,10 +1,16 @@
 import store from 'store2';
 import { create } from 'zustand';
-import { Drink } from 'src/types';
+import { AssistantMessage, Drink } from 'src/types';
 import { Stage } from 'src/constants/stages';
 import { valueTable } from 'src/constants/timeValues';
 import { LevelKeys, levelTableKeys } from 'src/constants/levels';
-import { drinks as drinks_key, selected_level, selected_weight, tips_visibility } from 'src/constants/storeKeys';
+import {
+  assistant_history,
+  drinks as drinks_key,
+  selected_level,
+  selected_weight,
+  tips_visibility,
+} from 'src/constants/storeKeys';
 import { initialStrength, initialVolume, strengthScale, volumeScale } from 'src/utils/inputScale';
 import { initSession } from 'src/utils/initSession';
 
@@ -33,6 +39,11 @@ interface StoreType {
   // all drinks list
   drinks: Drink[];
   setDrinks: (val: Drink[]) => void;
+  // assistant chat
+  messages: AssistantMessage[];
+  setMessages: (val: AssistantMessage[]) => void;
+  appendMessage: (val: AssistantMessage) => void;
+  markMessageApplied: (id: string) => void;
   // tips visibility
   isVisibleTips: boolean;
   setVisibleTips: () => void;
@@ -72,6 +83,26 @@ export const useStore = create<StoreType>()((set) => ({
 
     return set({ drinks: val });
   },
+  messages: store.get(assistant_history) ?? [],
+  setMessages: (val) => {
+    store.set(assistant_history, val);
+
+    return set({ messages: val });
+  },
+  appendMessage: (val) =>
+    set((state) => {
+      const messages = [...state.messages, val];
+      store.set(assistant_history, messages);
+
+      return { messages };
+    }),
+  markMessageApplied: (id) =>
+    set((state) => {
+      const messages = state.messages.map((item) => (item.id === id ? { ...item, applied: true } : item));
+      store.set(assistant_history, messages);
+
+      return { messages };
+    }),
   //
   isVisibleTips: store.get(tips_visibility) ?? true,
   setVisibleTips: () =>

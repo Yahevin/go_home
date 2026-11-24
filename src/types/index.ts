@@ -15,3 +15,47 @@ export type Drink = {
 
 // устаревший тип, используется только миграцией (migrateDrinks)
 export type Note = { timestamp: number; volume: number; strength: number };
+
+// ==== ассистент (контракт зеркалит backend/app/schemas.py) ====
+
+export type AssistantTurn = { role: 'user' | 'assistant'; text: string };
+
+export type StrengthSource = 'specified' | 'searched' | 'fallback';
+
+export type ParsedDrink = {
+  volume: number; // литры
+  strength: number; // градусы
+  percentage: number; // доля осиленного, %
+  raw_description: string;
+  minutes_ago: number | null; // ровно одно из двух (minutes_ago / clock_time) заполнено
+  clock_time: string | null; // «HH:MM», дату резолвит фронт
+  strength_source: StrengthSource;
+};
+
+export type Clarification = {
+  field: 'volume' | 'strength' | 'time' | 'drink';
+  question: string;
+  drink_index: number | null;
+};
+
+export type AssistantStatus = 'parsed' | 'needs_clarification' | 'empty';
+
+export type ParseResponse = {
+  status: AssistantStatus;
+  drinks: ParsedDrink[];
+  questions: Clarification[];
+  notes: string[];
+};
+
+// сообщение переписки с ассистентом; сохраняется в LS
+export type AssistantMessage = {
+  id: string;
+  role: 'user' | 'assistant';
+  ts: number;
+  text?: string; // фраза юзера / текст ошибки / empty-ответ
+  drinks?: ParsedDrink[]; // только assistant
+  questions?: Clarification[];
+  notes?: string[];
+  applied?: boolean; // напитки уже внесены в протокол — кнопка одноразовая
+  isError?: boolean; // текст ошибки (сеть/таймаут) — не показываем LLM в истории
+};

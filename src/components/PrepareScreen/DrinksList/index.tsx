@@ -8,19 +8,16 @@ import { Drink } from 'src/types';
 import { useStore } from 'src/hooks/useStore';
 import { removeDrink } from 'src/utils/removeDrink';
 import { isSessionStart } from 'src/utils/sessionRecord';
+import { formatDrinkTime } from 'src/utils/formatDrinkTime';
 import { EditDrinkModal } from './EditDrinkModal';
 import { Wrap, Item, Value, Empty, EditBtn } from './styles';
 
-// время записи; для старых дат добавляем число
-const formatDrinkTime = (timestamp: number) => {
-  const date = new Date(timestamp);
-  const time = date.toLocaleTimeString();
-  const isToday = new Date().toDateString() === date.toDateString();
-
-  return isToday ? time : `${date.toLocaleDateString()} ${time}`;
+type Props = {
+  // без рамки Description - для вставки в чужой контейнер (панель ассистента)
+  isBare?: boolean;
 };
 
-export const DrinksList = () => {
+export const DrinksList = ({ isBare = false }: Props) => {
   const drinks = useStore((state) => state.drinks);
   const [editingId, setEditingId] = useState<string | null>(null);
 
@@ -28,8 +25,8 @@ export const DrinksList = () => {
   const sorted = [...drinks].sort((a, b) => b.timestamp - a.timestamp);
   const editedItem = drinks.find((item) => item.id === editingId) ?? null;
 
-  return (
-    <Wrap>
+  const list = (
+    <>
       {sorted.length === 0 ? (
         <Empty>{text.EMPTY_HISTORY}</Empty>
       ) : (
@@ -62,6 +59,8 @@ export const DrinksList = () => {
       )}
 
       {editedItem && <EditDrinkModal item={editedItem} onClose={() => setEditingId(null)} />}
-    </Wrap>
+    </>
   );
+
+  return isBare ? list : <Wrap>{list}</Wrap>;
 };

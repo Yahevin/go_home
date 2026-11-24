@@ -1,7 +1,7 @@
 import store from 'store2';
 import { Drink } from 'src/types';
 import { stage, Stage } from 'src/constants/stages';
-import { drinks as drinksKey, selected_level, selected_weight } from 'src/constants/storeKeys';
+import { drinks as drinksKey, assistant_history, selected_level, selected_weight } from 'src/constants/storeKeys';
 import { levelTableKeys } from 'src/constants/levels';
 import { migrateDrinks } from 'src/utils/migrateDrinks';
 import { computeConcentration } from 'src/utils/computeConcentration';
@@ -30,6 +30,7 @@ export const initSession = (): Session => {
   // уровень по формуле дошел до нуля - данные просрочены, начинаем заново
   if (concentration <= 0) {
     store.set(drinksKey, []);
+    store.set(assistant_history, []); // сессия закончилась - диалог ассистента не переживаем
 
     return { drinks: [], stage: stage.INITIAL, concentration: 0 };
   }

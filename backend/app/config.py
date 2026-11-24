@@ -12,6 +12,8 @@ class Settings(BaseSettings):
     zai_api_key: str = ''
     zai_base_url: str = 'https://api.z.ai/api/coding/paas/v4'
     zai_model: str = 'glm-5.3-flash'
+    # встроенный веб-поиск Coding Plan (MCP-сервер web_search_prime)
+    zai_search_mcp_url: str = 'https://api.z.ai/api/mcp/web_search_prime/mcp'
 
     allowed_origins: str = 'https://yahevin.github.io,http://localhost:3000'
     assistant_api_token: str | None = None

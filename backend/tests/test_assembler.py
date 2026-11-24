@@ -60,6 +60,15 @@ def test_searched_strength_used_over_fallback():
     assert any('поиск' in n for n in resp.notes)
 
 
+def test_searched_strength_fuzzy_name_match():
+    # extractor возвращает имя как на странице («Lost Pumpkins») - сшивание должно найти его
+    intent = IntentResult(drinks=[_drink(drink_name='lost pumpkin')])
+    resp = assemble(intent, [AbvLookup(drink_name='Lost Pumpkins (Jaws Brewery)', strength_percent=6.9)])
+    assert resp.status == 'parsed'
+    assert resp.drinks[0].strength == 6.9
+    assert resp.drinks[0].strength_source == 'searched'
+
+
 def test_unknown_strength_without_any_source_asks():
     intent = IntentResult(drinks=[_drink(drink_name='квасной эликсир')])
     resp = assemble(intent, [])
@@ -94,9 +103,9 @@ def test_valid_clock_time():
 
 
 def test_volume_clamped():
-    intent = IntentResult(drinks=[_drink(quantity=10, unit_volume_liters=0.5)])  # 5 л
+    intent = IntentResult(drinks=[_drink(quantity=20, unit_volume_liters=0.5)])  # 10 л
     resp = assemble(intent, [])
-    assert resp.drinks[0].volume == 3.0
+    assert resp.drinks[0].volume == 5.0
     assert any('ограничен' in n for n in resp.notes)
 
 

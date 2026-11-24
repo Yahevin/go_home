@@ -48,7 +48,7 @@ async def parse(req: ParseRequest, request: Request) -> ParseResponse:
         raise HTTPException(status_code=401, detail='Неверный токен')
 
     try:
-        return await asyncio.wait_for(run_parse(req.message), timeout=settings.request_timeout_seconds)
+        return await asyncio.wait_for(run_parse(req.message, req.history), timeout=settings.request_timeout_seconds)
     except ZaiKeyMissingError:
         raise HTTPException(status_code=503, detail='Бекенд не настроен: отсутствует ZAI_API_KEY')
     except asyncio.TimeoutError:
