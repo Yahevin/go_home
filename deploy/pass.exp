@@ -1,0 +1,15 @@
+#!/usr/bin/expect -f
+# Универсальная обертка для команд с парольной аутентификацией root@VPS.
+# Пароль приходит через env GO_SSH_PASS (не хранится в репо).
+# Использование: expect -f pass.exp <команда> [аргументы...]
+set timeout 1800
+set pass $env(GO_SSH_PASS)
+set cmd [lindex $argv 0]
+set args [lrange $argv 1 end]
+eval spawn $cmd $args
+expect {
+    -re {[Pp]assword:} { send "$pass\r"; exp_continue }
+    eof
+}
+catch wait result
+exit [lindex $result 3]

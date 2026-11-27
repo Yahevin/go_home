@@ -1,0 +1,21 @@
+# прод-компоновка: фронт (nginx: статика + проксирование /api) + бекенд-ассистент.
+# Запуск/обновление на сервере: docker compose up -d --build
+# Порт снаружи меняется через EXTERNAL_PORT=8080 (если занят - EXTERNAL_PORT=8081 и т.д.)
+services:
+  assistant:
+    build: ./backend
+    env_file: ./backend/.env # ZAI_API_KEY едет файлом окружения, не в образе и не в git
+    expose:
+      - '8000' # наружу не торчит - только соседнему контейнеру
+    mem_limit: 1g
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: .
+      dockerfile: deploy/frontend.Dockerfile
+    ports:
+      - '${EXTERNAL_PORT:-8080}:80'
+    depends_on:
+      - assistant
+    restart: unless-stopped
