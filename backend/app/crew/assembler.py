@@ -5,6 +5,7 @@
 """
 
 import re
+from uuid import uuid4
 
 from app.config import settings
 from app.crew.fallbacks import fallback_abv
@@ -12,9 +13,20 @@ from app.crew.models import AbvLookup, IntentResult
 from app.schemas import Clarification, ParsedDrink, ParseResponse, SessionStartInfo
 
 CLOCK_TIME_RE = re.compile(r'^([01]?\d|2[0-3]):([0-5]\d)$')
+UID_RE = re.compile(r'^[0-9a-f]{6,12}$')
 MAX_VOLUME_L = 5.0  # разумный потолок одного «напитка»
 MAX_STRENGTH = 96.0
 MAX_MINUTES_AGO = 7 * 24 * 60  # неделя — дальше считаем, что это другая сессия
+
+
+def _drink_uid(continues_uid: str | None) -> str:
+    """Контейнер стакана: продолжение наследует uid из контекста, новый напиток получает свой.
+
+    LLM копирует маркер то с '#', то без - нормализуем.
+    """
+    candidate = (continues_uid or '').strip().lower().lstrip('#')
+
+    return candidate if UID_RE.match(candidate) else uuid4().hex[:8]
 
 
 def _match_lookup(drink_name: str, lookups: list[AbvLookup]) -> AbvLookup | None:
@@ -131,11 +143,15 @@ def assemble(intent: IntentResult, lookups: list[AbvLookup]) -> ParseResponse:
             strength = MAX_STRENGTH
             notes.append(f'крепость «{d.raw_description}» ограничена {MAX_STRENGTH:g}°')
 
+        # доля выпитого из фразы («выпил половину» / «взял стакан» = 0), с защитой от мусора
+        percentage = d.percentage if isinstance(d.percentage, int) and 0 <= d.percentage <= 100 else 100
+
         drinks.append(
             ParsedDrink(
                 volume=volume,
                 strength=round(strength, 1),
-                percentage=100,
+                percentage=percentage,
+                drink_uid=_drink_uid(d.continues_uid),
                 raw_description=d.raw_description,
                 minutes_ago=minutes_ago,
                 clock_time=clock_time,

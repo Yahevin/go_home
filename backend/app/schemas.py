@@ -27,6 +27,7 @@ class ParsedDrink(BaseModel):
     volume: float  # литры
     strength: float  # градусы
     percentage: int = 100
+    drink_uid: str  # контейнер стакана: продолжения («допил») наследуют его
     raw_description: str  # фрагмент фразы пользователя — показать в карточке
     minutes_ago: int | None = None  # ровно одно из двух (minutes_ago / clock_time) заполнено
     clock_time: str | None = None  # «HH:MM»
@@ -47,8 +48,9 @@ class SessionStartInfo(BaseModel):
 
 
 class ParseResponse(BaseModel):
-    status: Literal['parsed', 'needs_clarification', 'empty']
+    status: Literal['parsed', 'needs_clarification', 'empty', 'chat']
     drinks: list[ParsedDrink] = []
     questions: list[Clarification] = []
     notes: list[str] = []
     session_start: SessionStartInfo | None = None
+    reply: str | None = None  # ответ собеседника при status='chat'

@@ -126,6 +126,57 @@ def test_explicit_drink_time_wins_over_session_start():
     assert resp.session_start is not None
 
 
+def test_percentage_extracted():
+    # «выпил половину» → доля 50, объем стакана остается полным
+    intent = IntentResult(drinks=[_drink(percentage=50)])
+    resp = assemble(intent, [])
+    assert resp.drinks[0].percentage == 50
+    assert resp.drinks[0].volume == 1.0
+
+
+def test_percentage_garbage_falls_back_to_100():
+    intent = IntentResult(drinks=[_drink(percentage=250)])
+    resp = assemble(intent, [])
+    assert resp.drinks[0].percentage == 100
+
+
+def test_percentage_zero_allowed():
+    # «взял стакан пива» - контейнер без выпитого
+    intent = IntentResult(drinks=[_drink(percentage=0)])
+    resp = assemble(intent, [])
+    assert resp.drinks[0].percentage == 0
+
+
+# ==== uid контейнера: продолжения «допил тот стакан» ====
+
+
+def test_continues_uid_inherited():
+    intent = IntentResult(drinks=[_drink(continues_uid='a1b2c3d4')])
+    resp = assemble(intent, [])
+    assert resp.drinks[0].drink_uid == 'a1b2c3d4'
+
+
+def test_continues_uid_with_hash_normalized():
+    # LLM копирует маркер то с '#', то без - оба варианта должны наследоваться
+    intent = IntentResult(drinks=[_drink(continues_uid='#A1B2C3D4')])
+    resp = assemble(intent, [])
+    assert resp.drinks[0].drink_uid == 'a1b2c3d4'
+
+
+def test_continues_uid_invalid_gets_new():
+    intent = IntentResult(drinks=[_drink(continues_uid='мусор!')])
+    resp = assemble(intent, [])
+    assert resp.drinks[0].drink_uid != 'мусор!'
+    assert len(resp.drinks[0].drink_uid) == 8
+
+
+def test_new_drinks_get_unique_uids():
+    intent = IntentResult(drinks=[_drink(), _drink(drink_name='вино')])
+    resp = assemble(intent, [])
+    uids = {d.drink_uid for d in resp.drinks}
+    assert len(uids) == 2
+
+
 def test_unknown_strength_without_any_source_asks():
     intent = IntentResult(drinks=[_drink(drink_name='квасной эликсир')])
     resp = assemble(intent, [])

@@ -8,8 +8,8 @@ from crewai import Crew
 from app.config import settings
 from app.crew.assembler import assemble
 from app.crew.fallbacks import fallback_abv
-from app.crew.models import AbvLookup, AbvLookupList, IntentResult
-from app.crew.tasks import INTENT_TASK, SEARCHER_TASK
+from app.crew.models import AbvLookup, AbvLookupList, ChatReply, IntentResult
+from app.crew.tasks import CHAT_TASK, INTENT_TASK, SEARCHER_TASK
 from app.crew.zai_search import zai_web_search
 from app.schemas import ParseResponse, Turn
 
@@ -54,6 +54,10 @@ def _searcher_crew() -> Crew:
     return Crew(agents=[SEARCHER_TASK.agent], tasks=[deepcopy(SEARCHER_TASK)], verbose=False)
 
 
+def _chat_crew() -> Crew:
+    return Crew(agents=[CHAT_TASK.agent], tasks=[deepcopy(CHAT_TASK)], verbose=False)
+
+
 async def run_parse(message: str, history: list[Turn] | None = None) -> ParseResponse:
     if not settings.zai_api_key:
         raise ZaiKeyMissingError('ZAI_API_KEY не настроен')
@@ -67,6 +71,20 @@ async def run_parse(message: str, history: list[Turn] | None = None) -> ParseRes
     intent: IntentResult | None = result.pydantic
     if not isinstance(intent, IntentResult):
         raise RuntimeError('intent-агент не вернул структурированный результат')
+
+    # 1.5) small-talk: реплика не про выпивку - отвечает собеседник, без разбора напитков
+    # (смешанная фраза «привет, выпил пива» приоритетнее как разбор напитков)
+    if intent.is_small_talk and not intent.drinks:
+        async with _semaphore:
+            result = await asyncio.to_thread(
+                _chat_crew().kickoff,
+                inputs={'message': message, 'dialog': build_dialog(history)},
+            )
+        chat: ChatReply | None = result.pydantic
+        reply = chat.text.strip() if isinstance(chat, ChatReply) and chat.text.strip() else None
+
+        if reply:
+            return ParseResponse(status='chat', reply=reply)
 
     # 2) поиск: только напитки без крепости И без попадания в fallback-таблицу,
     # не больше max_search_lookups; запросы летят параллельно

@@ -22,6 +22,15 @@ class IntentDrink(BaseModel):
     strength_percent: float | None = Field(
         default=None, description='Крепость в градусах, если названа в фразе; иначе null'
     )
+    percentage: int = Field(
+        default=100,
+        description='Доля фактически выпитого в %: «выпил половину» → 50, «отхлебнул четверть» → 25, '
+        '«взял стакан» без выпитого → 0; не указана → 100',
+    )
+    continues_uid: str | None = Field(
+        default=None,
+        description='Маркер [#xxxx] контейнера из контекста диалога - для продолжений («допил тот стакан»)',
+    )
     minutes_ago: int | None = Field(default=None, description='«час назад» → 60; только что → 0')
     clock_time: str | None = Field(default=None, description='«в 20:30» → "20:30"')
 
@@ -31,6 +40,14 @@ class IntentResult(BaseModel):
     # «начал час назад» / «начал в 19:00» - точка начала сессии, а не время напитка
     session_start_minutes_ago: int | None = None
     session_start_clock_time: str | None = None
+    # фраза - не про выпивку (приветствие, вопрос, болтовня): отвечает собеседник
+    is_small_talk: bool = False
+
+
+class ChatReply(BaseModel):
+    """Ответ агента-собеседника на small-talk."""
+
+    text: str
 
 
 class AbvLookup(BaseModel):
