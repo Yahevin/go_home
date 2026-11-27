@@ -10,7 +10,7 @@ export const IntoxicationInfo = () => {
     <>
       <Wrap>
         {description.map((item) => (
-          <div key={item}>{item};</div>
+          <div key={item}>{item}</div>
         ))}
       </Wrap>
 

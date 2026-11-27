@@ -46,15 +46,15 @@ export const getGraphData = () => {
     return { history, projection: [] as GraphPoint[], soberTs: null as number | null };
   }
 
-  // линейное выведение: levelTable промилле в час; точки каждый час + точный ноль трезвости
+  // линейное выведение: levelTable промилле в час; максимум 3 часовые точки -
+  // точный ноль трезвости не растягивает шкалу, рисуется маркером на краю (см. ConcentrationChart)
   const perHour = levelTable[level];
   const soberTs = now + (current / perHour) * HOUR;
   const projection: GraphPoint[] = [{ ts: now, concentration: current }];
 
-  for (let ts = now + HOUR; ts < soberTs; ts += HOUR) {
+  for (let ts = now + HOUR; ts < soberTs && projection.length < 4; ts += HOUR) {
     projection.push({ ts, concentration: current - ((ts - now) / HOUR) * perHour });
   }
-  projection.push({ ts: soberTs, concentration: 0 });
 
   return { history, projection, soberTs };
 };

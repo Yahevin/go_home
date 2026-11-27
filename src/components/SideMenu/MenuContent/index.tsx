@@ -6,6 +6,7 @@ import AutorenewIcon from '@mui/icons-material/Autorenew';
 import LocalLibraryIcon from '@mui/icons-material/LocalLibrary';
 import QueryStatsIcon from '@mui/icons-material/QueryStats';
 import SmartToyIcon from '@mui/icons-material/SmartToy';
+import EditNoteIcon from '@mui/icons-material/EditNote';
 import VisibilityOffIcon from '@mui/icons-material/VisibilityOff';
 import VisibilityIcon from '@mui/icons-material/Visibility';
 
@@ -39,6 +40,10 @@ export const MenuContent = () => {
 
   const handleAssistant = () => {
     setCurrentStage(stage.ASSISTANT);
+  };
+
+  const handleManualInput = () => {
+    setCurrentStage(stage.PREPARE_TO_INPUT);
   };
 
   const handleTips = () => {
@@ -79,6 +84,10 @@ export const MenuContent = () => {
 
       <Button variant={'text'} color="secondary" onClick={handleAssistant} sx={ButtonSX}>
         <SmartToyIcon /> {text.ASSISTANT_MENU}
+      </Button>
+
+      <Button variant={'text'} color="secondary" onClick={handleManualInput} sx={ButtonSX}>
+        <EditNoteIcon /> {text.MANUAL_INPUT}
       </Button>
 
       <Button variant={'text'} color="secondary" onClick={handleTips} sx={ButtonSX}>

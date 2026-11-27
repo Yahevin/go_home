@@ -11,6 +11,7 @@ export type Drink = {
   percentage: number;
   id: string;
   kind?: 'start';
+  uid?: string; // контейнер стакана: «допил тот стакан» суммирует долю в ту же запись
 };
 
 // устаревший тип, используется только миграцией (migrateDrinks)
@@ -26,6 +27,7 @@ export type ParsedDrink = {
   volume: number; // литры
   strength: number; // градусы
   percentage: number; // доля осиленного, %
+  drink_uid: string; // контейнер стакана: продолжения («допил») наследуют его
   raw_description: string;
   minutes_ago: number | null; // заполнено одно из двух; оба null = время не распознано,
   clock_time: string | null; // фронт спросит пикером и внесет запись локально, дату резолвит фронт

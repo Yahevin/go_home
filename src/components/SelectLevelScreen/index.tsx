@@ -29,7 +29,8 @@ export const SelectLevelScreen = () => {
     setLevel(level);
     setWeight(weightState);
 
-    setCurrentStage(stage.PREPARE_TO_INPUT);
+    // основной поток теперь идет через ассистента; ручной ввод - из бокового меню
+    setCurrentStage(stage.ASSISTANT);
   };
 
   const handleChange = (event: React.ChangeEvent<HTMLInputElement>) => {

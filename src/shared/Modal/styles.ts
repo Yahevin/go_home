@@ -15,6 +15,8 @@ export const Overlay = styled.div`
 
 export const Wrap = styled.div`
   width: calc(100% - 120px);
+  // на широких экранах модалка без ограничения растягивалась на весь монитор
+  max-width: 480px;
 
   background-color: ${colors.purple};
   border: 1px solid ${colors.grey};

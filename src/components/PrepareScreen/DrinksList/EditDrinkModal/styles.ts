@@ -25,9 +25,7 @@ export const RadioSX: SxProps = {
   },
 };
 
-export const PercentSlider = styled(Slider)`
-  margin-top: 0;
-`;
+export const PercentSlider = styled(Slider)``;
 
 export const ButtonWrap = styled.div`
   margin-top: 24px;

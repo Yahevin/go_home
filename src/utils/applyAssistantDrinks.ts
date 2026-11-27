@@ -1,7 +1,7 @@
 import dayjs from 'dayjs';
 import { v4 as uuid } from 'uuid';
 
-import { Drink, ParsedDrink, SessionStartInfo } from 'src/types';
+import { ParsedDrink, SessionStartInfo } from 'src/types';
 import { useStore } from 'src/hooks/useStore';
 import { updateConcentration } from 'src/utils/updateConcentration';
 import { updateDrink } from 'src/utils/updateDrink';
@@ -57,18 +57,34 @@ export const applyAssistantDrinks = (messageId: string, pickedTimestamp?: number
     startSession();
   }
 
-  const mapped: Drink[] = message.drinks.map((item) => ({
-    volume: item.volume,
-    strength: item.strength,
-    percentage: item.percentage,
-    id: uuid(),
-    timestamp: resolveRelativeTimestamp(item, pickedTimestamp),
-  }));
-
   // перечитываем стор: якорь мог добавиться/сдвинуться
   const { setDrinks, markMessageApplied } = useStore.getState();
 
-  setDrinks([...useStore.getState().drinks, ...mapped]);
+  // продолжение контейнера («допил тот стакан») суммирует долю в существующую запись;
+  // новый стакан - добавляется. Время применяется только к новым записям.
+  const nextDrinks = [...useStore.getState().drinks];
+
+  message.drinks.forEach((item) => {
+    const idx = nextDrinks.findIndex((drink) => drink.uid === item.drink_uid);
+
+    if (idx >= 0) {
+      nextDrinks[idx] = {
+        ...nextDrinks[idx],
+        percentage: Math.min(100, nextDrinks[idx].percentage + item.percentage),
+      };
+    } else {
+      nextDrinks.push({
+        volume: item.volume,
+        strength: item.strength,
+        percentage: item.percentage,
+        id: uuid(),
+        uid: item.drink_uid,
+        timestamp: resolveRelativeTimestamp(item, pickedTimestamp),
+      });
+    }
+  });
+
+  setDrinks(nextDrinks);
   updateConcentration();
   markMessageApplied(messageId);
 };

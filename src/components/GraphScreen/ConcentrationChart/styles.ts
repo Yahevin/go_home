@@ -8,17 +8,26 @@ export const ChartWrap = styled.div`
   margin-top: 48px;
 
   display: flex;
-  justify-content: center;
+  flex-direction: column;
+  align-items: center;
 `;
 
-// подпись вершины ломаной: что выпито (SVG-текст внутри графика)
-export const LabelText = styled.text`
-  text-anchor: middle;
+// момент полного вытрезвления - подписью под графиком, прижатой к правому краю полотна
+export const SoberCaption = styled.div`
+  margin-top: 8px;
+  padding-right: 20px;
+  align-self: flex-end;
 
-  fill: ${colors.white};
-  opacity: 0.85;
-  font-family: 'Kode Mono', monospace;
-  font-size: 10px;
+  color: ${colors.white};
+  opacity: 0.7;
+  font-size: 13px;
+`;
+
+// что выпито в момент точки (строка в попапе ховера)
+export const TooltipDrink = styled.div`
+  margin-top: 2px;
+
+  color: ${colors.yellow};
 `;
 
 // попап ховера: время и значение, без названий серий

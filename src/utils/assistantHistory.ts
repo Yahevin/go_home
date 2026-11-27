@@ -17,7 +17,10 @@ const summarize = (message: AssistantMessage): string => {
     ...(message.session_start ? [sessionStartLabel(message.session_start)] : []),
     ...(message.questions ?? []).map((item) => item.question),
     ...(message.notes ?? []),
-    ...(message.drinks ?? []).map((item) => `${item.volume} л, ${item.strength}%, ${drinkTimeLabel(item)}`),
+    ...(message.drinks ?? []).map(
+      (item) =>
+        `[#${item.drink_uid}] ${item.volume} л, ${item.strength}%, выпито ${item.percentage}%, ${drinkTimeLabel(item)}`
+    ),
   ];
 
   return parts.join(' | ') || message.text || '';
