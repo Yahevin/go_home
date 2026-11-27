@@ -35,6 +35,10 @@ class AbvLookup(BaseModel):
 
     drink_name: str
     strength_percent: float | None = Field(default=None, description='null = найти не удалось')
+    found_strengths: list[float] = Field(
+        default_factory=list,
+        description='Все РАЗНЫЕ значения крепости из выдачи (партии одного пива различаются)',
+    )
     source: str | None = Field(default=None, description='Ссылка на источник, если есть')
 
 

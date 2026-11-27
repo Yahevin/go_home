@@ -6,12 +6,29 @@ import { applyAssistantDrinks } from 'src/utils/applyAssistantDrinks';
 import { DrinkCard } from '../DrinkCard';
 import { Bubble, UserBubble, QuestionLine, NoteLine, CardsWrap, ApplyButton, AppliedMark } from './styles';
 
-export const Message = ({ message }: { message: AssistantMessage }) => {
+type Props = {
+  message: AssistantMessage;
+  onPickTime?: (messageId: string) => void;
+};
+
+export const Message = ({ message, onPickTime }: Props) => {
   if (message.role === 'user') {
     return <UserBubble>{message.text}</UserBubble>;
   }
 
   const drinks = message.drinks ?? [];
+  // напитки без времени: вместо записи открываем пикер
+  const needsTimePick = drinks.some((drink) => drink.minutes_ago == null && drink.clock_time == null);
+
+  const handleApply = () => {
+    if (message.applied) return;
+
+    if (needsTimePick && onPickTime) {
+      onPickTime(message.id);
+    } else {
+      applyAssistantDrinks(message.id);
+    }
+  };
 
   return (
     <Bubble>
@@ -33,7 +50,7 @@ export const Message = ({ message }: { message: AssistantMessage }) => {
         (message.applied ? (
           <AppliedMark>{text.ASSISTANT_APPLIED}</AppliedMark>
         ) : (
-          <ApplyButton variant={'outlined'} color="secondary" onClick={() => applyAssistantDrinks(message.id)}>
+          <ApplyButton variant={'outlined'} color="secondary" onClick={handleApply}>
             {text.INPUT_SUBMIT}
           </ApplyButton>
         ))}

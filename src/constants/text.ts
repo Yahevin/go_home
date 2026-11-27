@@ -75,6 +75,8 @@ const text = {
   ASSISTANT_SOURCE_SPECIFIED: 'как сказал',
   ASSISTANT_SOURCE_SEARCHED: 'нашли в справочнике',
   ASSISTANT_SOURCE_FALLBACK: 'на глаз',
+  ASSISTANT_TIME_TITLE: 'Как давно было выпито?',
+  ASSISTANT_TIME_UNKNOWN: 'время уточним',
 };
 
 export default text;

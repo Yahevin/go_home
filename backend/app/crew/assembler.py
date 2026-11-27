@@ -48,13 +48,16 @@ def assemble(intent: IntentResult, lookups: list[AbvLookup]) -> ParseResponse:
             volume = MAX_VOLUME_L
             notes.append(f'объём «{d.raw_description}» ограничен {MAX_VOLUME_L} л')
 
-        # --- время: ровно одно из двух полей ---
+        # --- время: ровно одно из двух полей; оба пустые - напиток вернется в ответ
+        # без времени, а фронт спросит его пикером и внесет запись без нового запроса ---
         minutes_ago = d.minutes_ago if (d.minutes_ago is not None and d.minutes_ago >= 0) else None
         if minutes_ago is not None and minutes_ago > MAX_MINUTES_AGO:
             minutes_ago = MAX_MINUTES_AGO
             notes.append('давность выпитого ограничена неделей')
         clock_time = d.clock_time if (d.clock_time and CLOCK_TIME_RE.match(d.clock_time)) else None
-        if (minutes_ago is None) == (clock_time is None):
+        if minutes_ago is not None and clock_time is not None:
+            clock_time = None  # оба указаны - предпочитаем относительное время
+        if minutes_ago is None and clock_time is None:
             questions.append(
                 Clarification(
                     field='time',
@@ -62,7 +65,6 @@ def assemble(intent: IntentResult, lookups: list[AbvLookup]) -> ParseResponse:
                     drink_index=idx,
                 )
             )
-            continue
 
         # --- крепость: названа в фразе → найдена поиском → fallback-таблица ---
         if d.strength_percent is not None:
@@ -73,6 +75,13 @@ def assemble(intent: IntentResult, lookups: list[AbvLookup]) -> ParseResponse:
             if lookup and lookup.strength_percent is not None:
                 strength, source = float(lookup.strength_percent), 'searched'
                 notes.append(f'крепость «{d.drink_name}» найдена поиском: {strength:g}%')
+                # у партий одного пива крепость гуляет - предупреждаем о расхождении источников
+                distinct = sorted({round(v, 1) for v in lookup.found_strengths if v and v > 0})
+                if len(distinct) > 1:
+                    notes.append(
+                        f'источники расходятся: от {distinct[0]:g} до {distinct[-1]:g}% - '
+                        f'проверь при желании и поправь в протоколе'
+                    )
             elif table_value is not None:
                 strength, source = table_value, 'fallback'
                 notes.append(f'крепость «{d.drink_name}» взята из таблицы типичных значений: {table_value:g}%')

@@ -9,9 +9,10 @@ type Props = {
   messages: AssistantMessage[];
   pending: boolean;
   onCancel: () => void;
+  onPickTime?: (messageId: string) => void;
 };
 
-export const MessageList = ({ messages, pending, onCancel }: Props) => {
+export const MessageList = ({ messages, pending, onCancel, onPickTime }: Props) => {
   const bottomRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -22,7 +23,7 @@ export const MessageList = ({ messages, pending, onCancel }: Props) => {
     <List>
       {messages.length === 0 && !pending && <Greeting>{text.ASSISTANT_GREETING}</Greeting>}
       {messages.map((message) => (
-        <Message key={message.id} message={message} />
+        <Message key={message.id} message={message} onPickTime={onPickTime} />
       ))}
       {pending && (
         <Typing>

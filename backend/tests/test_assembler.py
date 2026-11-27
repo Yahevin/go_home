@@ -69,6 +69,17 @@ def test_searched_strength_fuzzy_name_match():
     assert resp.drinks[0].strength_source == 'searched'
 
 
+def test_searched_disagreement_note():
+    # разные партии одного пива - предупреждаем о расхождении источников
+    intent = IntentResult(drinks=[_drink(drink_name='lost pumpkin')])
+    resp = assemble(
+        intent,
+        [AbvLookup(drink_name='lost pumpkin', strength_percent=7.3, found_strengths=[6.8, 6.9, 7.3])],
+    )
+    assert resp.drinks[0].strength == 7.3
+    assert any('расходятся' in n and '6.8' in n and '7.3' in n for n in resp.notes)
+
+
 def test_unknown_strength_without_any_source_asks():
     intent = IntentResult(drinks=[_drink(drink_name='квасной эликсир')])
     resp = assemble(intent, [])
@@ -76,23 +87,30 @@ def test_unknown_strength_without_any_source_asks():
     assert resp.questions[0].field == 'strength'
 
 
-def test_missing_time_asks_question():
+def test_missing_time_keeps_drink_with_question():
+    # напиток без времени возвращается с пустыми полями - фронт спросит пикером
     intent = IntentResult(drinks=[_drink(minutes_ago=None, clock_time=None)])
     resp = assemble(intent, [])
-    assert resp.status == 'needs_clarification'
     assert resp.questions[0].field == 'time'
+    assert len(resp.drinks) == 1
+    assert resp.drinks[0].minutes_ago is None
+    assert resp.drinks[0].clock_time is None
 
 
-def test_both_times_set_asks_question():
+def test_both_times_set_prefers_minutes_ago():
     intent = IntentResult(drinks=[_drink(minutes_ago=30, clock_time='20:30')])
     resp = assemble(intent, [])
-    assert resp.questions[0].field == 'time'
+    assert resp.drinks[0].minutes_ago == 30
+    assert resp.drinks[0].clock_time is None
+    assert not resp.questions
 
 
 def test_invalid_clock_time_treated_as_missing():
     intent = IntentResult(drinks=[_drink(minutes_ago=None, clock_time='25:99')])
     resp = assemble(intent, [])
     assert resp.questions[0].field == 'time'
+    assert resp.drinks[0].minutes_ago is None
+    assert resp.drinks[0].clock_time is None
 
 
 def test_valid_clock_time():

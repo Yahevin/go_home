@@ -27,8 +27,8 @@ export type ParsedDrink = {
   strength: number; // градусы
   percentage: number; // доля осиленного, %
   raw_description: string;
-  minutes_ago: number | null; // ровно одно из двух (minutes_ago / clock_time) заполнено
-  clock_time: string | null; // «HH:MM», дату резолвит фронт
+  minutes_ago: number | null; // заполнено одно из двух; оба null = время не распознано,
+  clock_time: string | null; // фронт спросит пикером и внесет запись локально, дату резолвит фронт
   strength_source: StrengthSource;
 };
 

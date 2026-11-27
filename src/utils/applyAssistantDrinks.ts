@@ -7,8 +7,9 @@ import { updateConcentration } from 'src/utils/updateConcentration';
 import { startSession } from 'src/utils/startSession';
 import { resolvePickedTimestamp } from 'src/utils/resolvePickedTime';
 
-// бекенд отдает относительное время или «HH:MM»; будущее время = вчера, как у пикера
-export const resolveDrinkTimestamp = (item: ParsedDrink): number => {
+// бекенд отдает относительное время или «HH:MM»; будущее время = вчера, как у пикера.
+// Оба поля пустые = время не распознано: фронт спросил пикером, timestamp приходит параметром
+export const resolveDrinkTimestamp = (item: ParsedDrink, pickedTimestamp?: number): number => {
   if (item.minutes_ago != null) {
     return Date.now() - item.minutes_ago * 60_000;
   }
@@ -18,12 +19,11 @@ export const resolveDrinkTimestamp = (item: ParsedDrink): number => {
     return resolvePickedTimestamp(dayjs().hour(hours).minute(minutes).second(0).millisecond(0).valueOf());
   }
 
-  // по контракту одно из двух заполнено; защита от сюрпризов
-  return Date.now();
+  return pickedTimestamp ?? Date.now();
 };
 
 // превращает распознанные напитки сообщения в записи протокола; повторный вызов ничего не делает
-export const applyAssistantDrinks = (messageId: string) => {
+export const applyAssistantDrinks = (messageId: string, pickedTimestamp?: number) => {
   const { messages } = useStore.getState();
   const message = messages.find((item) => item.id === messageId);
 
@@ -39,7 +39,7 @@ export const applyAssistantDrinks = (messageId: string) => {
     strength: item.strength,
     percentage: item.percentage,
     id: uuid(),
-    timestamp: resolveDrinkTimestamp(item),
+    timestamp: resolveDrinkTimestamp(item, pickedTimestamp),
   }));
 
   // перечитываем стор: startSession мог добавить «начало»

@@ -13,13 +13,18 @@ const labelBySource: Record<StrengthSource, string> = {
 };
 
 // карточка распознанного напитка: строка как в «Истории» + описание и источник крепости
-export const DrinkCard = ({ drink }: { drink: ParsedDrink }) => (
-  <Card>
-    <Row>
-      {drink.volume}L - {drink.strength}% - {formatDrinkTime(resolveDrinkTimestamp(drink))} - {drink.percentage}%
-    </Row>
-    <Sub>
-      {drink.raw_description} <Badge $source={drink.strength_source}>{labelBySource[drink.strength_source]}</Badge>
-    </Sub>
-  </Card>
-);
+export const DrinkCard = ({ drink }: { drink: ParsedDrink }) => {
+  const hasTime = drink.minutes_ago != null || drink.clock_time != null;
+  const timeLabel = hasTime ? formatDrinkTime(resolveDrinkTimestamp(drink)) : text.ASSISTANT_TIME_UNKNOWN;
+
+  return (
+    <Card>
+      <Row>
+        {drink.volume}L - {drink.strength}% - {timeLabel} - {drink.percentage}%
+      </Row>
+      <Sub>
+        {drink.raw_description} <Badge $source={drink.strength_source}>{labelBySource[drink.strength_source]}</Badge>
+      </Sub>
+    </Card>
+  );
+};
