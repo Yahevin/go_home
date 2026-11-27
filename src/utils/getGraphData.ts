@@ -5,7 +5,7 @@ import { getActualNotes } from 'src/utils/getActualNotes';
 import { getConcentration } from 'src/utils/getConcentration';
 import { isSessionStart } from 'src/utils/sessionRecord';
 
-export type GraphPoint = { ts: number; concentration: number };
+export type GraphPoint = { ts: number; concentration: number; label?: string };
 
 // данные для графика: накопленные промили (ломаная) и прогноз выведения до нуля
 export const getGraphData = () => {
@@ -13,22 +13,30 @@ export const getGraphData = () => {
   const { level, drinks } = useStore.getState();
 
   const start = drinks.find(isSessionStart) ?? null;
-  const events = getActualNotes(drinks)
-    .filter((item) => !isSessionStart(item))
-    .map((item) => item.timestamp)
-    .sort((a, b) => a - b);
 
-  if (events.length === 0) {
+  // вершины ломаной - моменты выпивания; подпись: что именно выпито в этот момент
+  const labelByTs = new Map<number, string>();
+  getActualNotes(drinks)
+    .filter((item) => !isSessionStart(item))
+    .forEach((item) => {
+      const part = `${item.volume}L·${item.strength}%`;
+      labelByTs.set(item.timestamp, labelByTs.has(item.timestamp) ? `${labelByTs.get(item.timestamp)} ${part}` : part);
+    });
+
+  if (labelByTs.size === 0) {
     return { history: [] as GraphPoint[], projection: [] as GraphPoint[], soberTs: null as number | null };
   }
 
-  // вершины ломаной - моменты выпивания (значение сразу после записи);
-  // между ними модель линейная: скачок на выпитое, спад на нейтрализацию
-  const uniqueTs = [...new Set(events)];
+  // между вершинами модель линейная: скачок на выпитое, спад на нейтрализацию
+  const eventTs = [...labelByTs.keys()].sort((a, b) => a - b);
   const history: GraphPoint[] = [
     // базовая точка: «начало» сессии (без него - чуть до первой записи)
-    { ts: start ? start.timestamp : uniqueTs[0] - 1, concentration: 0 },
-    ...uniqueTs.map((ts) => ({ ts, concentration: getConcentration(ts).concentration })),
+    { ts: start ? start.timestamp : eventTs[0] - 1, concentration: 0 },
+    ...eventTs.map((ts) => ({
+      ts,
+      concentration: getConcentration(ts).concentration,
+      label: labelByTs.get(ts),
+    })),
     { ts: now, concentration: getConcentration(now).concentration },
   ];
 

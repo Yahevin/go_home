@@ -24,8 +24,10 @@ export const AssistantScreen = () => {
   // сообщение, для которого открыт пикер времени (бек не распознал время из фразы)
   const [timePickId, setTimePickId] = useState<string | null>(null);
   const abortRef = useRef<AbortController | null>(null);
+  // юзер сам нажал «Отменить»: запрос рвется тихо, без пузыря ошибки
+  const userCancelledRef = useRef(false);
 
-  // уход с экрана отменяет незавершенный запрос
+  // уход с экрана отменяет незавершенный запрос (это не юзер-отмена - появится пузырь с повтором)
   useEffect(() => () => abortRef.current?.abort(), []);
 
   const handleSend = useCallback(
@@ -49,7 +51,12 @@ export const AssistantScreen = () => {
           id: uuid(),
           role: 'assistant' as const,
           ts: Date.now(),
-          text: response.status === 'empty' ? text.ASSISTANT_EMPTY : undefined,
+          text:
+            response.status === 'chat'
+              ? (response.reply ?? text.ASSISTANT_EMPTY)
+              : response.status === 'empty'
+                ? text.ASSISTANT_EMPTY
+                : undefined,
           drinks: response.drinks,
           questions: response.questions,
           notes: response.notes,
@@ -64,7 +71,20 @@ export const AssistantScreen = () => {
           setTimePickId(assistantMessage.id);
         }
       } catch (e) {
-        appendMessage({ id: uuid(), role: 'assistant', ts: Date.now(), text: (e as Error).message, isError: true });
+        const cancelledByUser = userCancelledRef.current;
+        userCancelledRef.current = false;
+
+        // осознанная отмена - молча: фраза юзера остается в чате без ответа
+        if (!cancelledByUser) {
+          appendMessage({
+            id: uuid(),
+            role: 'assistant',
+            ts: Date.now(),
+            text: (e as Error).message,
+            isError: true,
+            retryText: message,
+          });
+        }
       } finally {
         setPending(false);
         abortRef.current = null;
@@ -75,14 +95,25 @@ export const AssistantScreen = () => {
 
   const handleToggle = (panel: PanelName) => () => setOpenPanel(panel);
 
+  const handleCancel = () => {
+    userCancelledRef.current = true;
+    abortRef.current?.abort();
+  };
+
+  const handleRetry = (retryText: string) => {
+    // повтор не должен блокироваться флагом pending из неудачного запроса - он уже сброшен
+    handleSend(retryText);
+  };
+
   return (
     <PanelsWrap>
       <CollapsiblePanel title={text.ASSISTANT_TITLE} expanded={openPanel === 'chat'} onToggle={handleToggle('chat')}>
         <MessageList
           messages={messages}
           pending={pending}
-          onCancel={() => abortRef.current?.abort()}
+          onCancel={handleCancel}
           onPickTime={setTimePickId}
+          onRetry={handleRetry}
         />
         <ChatInput disabled={pending} onSend={handleSend} />
       </CollapsiblePanel>

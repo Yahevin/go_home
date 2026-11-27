@@ -10,9 +10,10 @@ type Props = {
   pending: boolean;
   onCancel: () => void;
   onPickTime?: (messageId: string) => void;
+  onRetry?: (retryText: string) => void;
 };
 
-export const MessageList = ({ messages, pending, onCancel, onPickTime }: Props) => {
+export const MessageList = ({ messages, pending, onCancel, onPickTime, onRetry }: Props) => {
   const bottomRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -23,7 +24,7 @@ export const MessageList = ({ messages, pending, onCancel, onPickTime }: Props) 
     <List>
       {messages.length === 0 && !pending && <Greeting>{text.ASSISTANT_GREETING}</Greeting>}
       {messages.map((message) => (
-        <Message key={message.id} message={message} onPickTime={onPickTime} />
+        <Message key={message.id} message={message} onPickTime={onPickTime} onRetry={onRetry} />
       ))}
       {pending && (
         <Typing>

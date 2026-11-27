@@ -1,19 +1,50 @@
 import React from 'react';
+import ReplayIcon from '@mui/icons-material/Replay';
 
 import text from 'src/constants/text';
 import { AssistantMessage } from 'src/types';
 import { applyAssistantDrinks } from 'src/utils/applyAssistantDrinks';
 import { DrinkCard } from '../DrinkCard';
-import { Bubble, UserBubble, QuestionLine, NoteLine, CardsWrap, ApplyButton, AppliedMark } from './styles';
+import {
+  Bubble,
+  UserBubble,
+  QuestionLine,
+  NoteLine,
+  CardsWrap,
+  ApplyButton,
+  AppliedMark,
+  ErrorLine,
+  RetryButton,
+} from './styles';
 
 type Props = {
   message: AssistantMessage;
   onPickTime?: (messageId: string) => void;
+  onRetry?: (retryText: string) => void;
 };
 
-export const Message = ({ message, onPickTime }: Props) => {
+export const Message = ({ message, onPickTime, onRetry }: Props) => {
   if (message.role === 'user') {
     return <UserBubble>{message.text}</UserBubble>;
+  }
+
+  if (message.isError) {
+    return (
+      <Bubble>
+        <ErrorLine>
+          {message.text}
+          {message.retryText && onRetry && (
+            <RetryButton
+              aria-label="повторить запрос"
+              title="Повторить запрос"
+              onClick={() => onRetry(message.retryText as string)}
+            >
+              <ReplayIcon />
+            </RetryButton>
+          )}
+        </ErrorLine>
+      </Bubble>
+    );
   }
 
   const drinks = message.drinks ?? [];

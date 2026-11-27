@@ -70,6 +70,7 @@ const text = {
   ASSISTANT_ERROR_PARSE: 'Ассистент не смог разобрать фразу. Переформулируй попроще',
   ASSISTANT_ERROR_NO_KEY: 'Ассистент на сервере без ключа. Администратору пора его выдать',
   ASSISTANT_ERROR_TIMEOUT: 'Дионис задумался слишком надолго, попробуй еще раз',
+  ASSISTANT_ERROR_ABORTED: 'Что-то пошло не так - запрос прервался',
   ASSISTANT_ERROR_VALIDATION: 'Кажется, сообщение пустое или слишком длинное',
   ASSISTANT_ERROR_NETWORK: 'Сеть подвела. Проверь интернет и попробуй снова',
   ASSISTANT_SOURCE_SPECIFIED: 'как сказал',

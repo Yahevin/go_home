@@ -38,7 +38,7 @@ export type Clarification = {
   drink_index: number | null;
 };
 
-export type AssistantStatus = 'parsed' | 'needs_clarification' | 'empty';
+export type AssistantStatus = 'parsed' | 'needs_clarification' | 'empty' | 'chat';
 
 export type SessionStartInfo = {
   // «начал час назад» / «начал в 19:00»: фронт сдвигает якорь «начало» сессии
@@ -52,6 +52,7 @@ export type ParseResponse = {
   questions: Clarification[];
   notes: string[];
   session_start: SessionStartInfo | null;
+  reply: string | null; // ответ собеседника при status='chat'
 };
 
 // сообщение переписки с ассистентом; сохраняется в LS
@@ -66,4 +67,5 @@ export type AssistantMessage = {
   session_start?: SessionStartInfo; // сдвиг якоря «начало» при внесении
   applied?: boolean; // напитки уже внесены в протокол — кнопка одноразовая
   isError?: boolean; // текст ошибки (сеть/таймаут) — не показываем LLM в истории
+  retryText?: string; // исходная фраза юзера - для повторного запроса из пузыря ошибки
 };

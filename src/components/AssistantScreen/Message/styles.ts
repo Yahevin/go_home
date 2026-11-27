@@ -1,4 +1,5 @@
 import styled from 'styled-components';
+import { IconButton } from '@mui/material';
 
 import colors from 'src/constants/colors';
 import { ButtonShared } from 'src/shared/Button';
@@ -52,4 +53,20 @@ export const AppliedMark = styled.span`
   margin-top: 8px;
   color: ${colors.green};
   font-size: 13px;
+`;
+
+// строка ошибки: текст слева, иконка повтора прижата к правому краю
+export const ErrorLine = styled.div`
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+`;
+
+// иконка повторного запроса в пузыре ошибки
+export const RetryButton = styled(IconButton)`
+  padding: 4px;
+
+  color: ${colors.yellow};
 `;
