@@ -93,8 +93,11 @@ def assemble(intent: IntentResult, lookups: list[AbvLookup]) -> ParseResponse:
         if minutes_ago is not None and clock_time is not None:
             clock_time = None  # оба указаны - предпочитаем относительное время
         if minutes_ago is None and clock_time is None:
-            if session_start is not None:
-                # «начал час назад, выпил стакан» - напиток считается выпитым сейчас
+            # недопитое (включая «взял стакан», 0%) временем не интересуемся:
+            # для продолжений время все равно не используется при слиянии, финальную
+            # точку поставит допитие; спрашиваем только про полностью выпитое
+            partial = isinstance(d.percentage, int) and 0 <= d.percentage < 100
+            if session_start is not None or partial:
                 minutes_ago = 0
             else:
                 questions.append(

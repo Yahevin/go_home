@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import TextField from '@mui/material/TextField';
+import SendIcon from '@mui/icons-material/Send';
 import type { SxProps } from '@mui/system/styleFunctionSx/styleFunctionSx';
 
 import text from 'src/constants/text';
@@ -67,8 +68,8 @@ export const ChatInput = ({ disabled, onSend }: Props) => {
         {value.length > 450 && <Counter $error={tooLong}>{`${value.length}/${MAX_LENGTH}`}</Counter>}
       </FieldWrap>
 
-      <SendButton variant={'outlined'} color="secondary" disabled={!canSend} onClick={submit}>
-        {text.ASSISTANT_SEND}
+      <SendButton aria-label={text.ASSISTANT_SEND} title={text.ASSISTANT_SEND} disabled={!canSend} onClick={submit}>
+        <SendIcon />
       </SendButton>
     </InputRow>
   );

@@ -1,7 +1,7 @@
 import styled from 'styled-components';
+import { IconButton } from '@mui/material';
 
 import colors from 'src/constants/colors';
-import { ButtonShared } from 'src/shared/Button';
 
 export const InputRow = styled.div`
   display: flex;
@@ -13,8 +13,15 @@ export const FieldWrap = styled.div`
   flex: 1;
 `;
 
-export const SendButton = styled(ButtonShared)`
-  margin-top: 8px;
+// иконка отправки: текстовая кнопка на узких экранах съедала половину поля ввода
+export const SendButton = styled(IconButton)`
+  margin-top: 4px;
+
+  color: ${colors.yellow};
+
+  &:disabled {
+    color: ${colors.grey};
+  }
 `;
 
 export const Counter = styled.div<{ $error?: boolean }>`

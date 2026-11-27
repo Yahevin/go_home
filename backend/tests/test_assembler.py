@@ -141,10 +141,20 @@ def test_percentage_garbage_falls_back_to_100():
 
 
 def test_percentage_zero_allowed():
-    # «взял стакан пива» - контейнер без выпитого
-    intent = IntentResult(drinks=[_drink(percentage=0)])
+    # «взял стакан пива» - контейнер без выпитого; время не спрашиваем, считаем «сейчас»
+    intent = IntentResult(drinks=[_drink(percentage=0, minutes_ago=None, clock_time=None)])
     resp = assemble(intent, [])
     assert resp.drinks[0].percentage == 0
+    assert resp.drinks[0].minutes_ago == 0
+    assert not any(q.field == 'time' for q in resp.questions)
+
+
+def test_partial_percentage_no_time_question():
+    # «отхлебнул 10%» - недопитое временем не интересуемся
+    intent = IntentResult(drinks=[_drink(percentage=10, minutes_ago=None, clock_time=None)])
+    resp = assemble(intent, [])
+    assert resp.drinks[0].minutes_ago == 0
+    assert not any(q.field == 'time' for q in resp.questions)
 
 
 # ==== uid контейнера: продолжения «допил тот стакан» ====
