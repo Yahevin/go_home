@@ -9,7 +9,7 @@ import re
 from app.config import settings
 from app.crew.fallbacks import fallback_abv
 from app.crew.models import AbvLookup, IntentResult
-from app.schemas import Clarification, ParsedDrink, ParseResponse
+from app.schemas import Clarification, ParsedDrink, ParseResponse, SessionStartInfo
 
 CLOCK_TIME_RE = re.compile(r'^([01]?\d|2[0-3]):([0-5]\d)$')
 MAX_VOLUME_L = 5.0  # разумный потолок одного «напитка»
@@ -27,7 +27,30 @@ def _match_lookup(drink_name: str, lookups: list[AbvLookup]) -> AbvLookup | None
     return None
 
 
+def _resolve_session_start(intent: IntentResult) -> SessionStartInfo | None:
+    """«начал час назад» / «начал в 19:00»: валидируем и нормализуем.
+
+    Оба поля заполнены - предпочитаем относительное время, как у напитков.
+    """
+    minutes_ago = (
+        intent.session_start_minutes_ago
+        if intent.session_start_minutes_ago is not None and intent.session_start_minutes_ago >= 0
+        else None
+    )
+    clock_time = (
+        intent.session_start_clock_time
+        if intent.session_start_clock_time and CLOCK_TIME_RE.match(intent.session_start_clock_time)
+        else None
+    )
+
+    if minutes_ago is None and clock_time is None:
+        return None
+
+    return SessionStartInfo(minutes_ago=minutes_ago, clock_time=None if minutes_ago is not None else clock_time)
+
+
 def assemble(intent: IntentResult, lookups: list[AbvLookup]) -> ParseResponse:
+    session_start = _resolve_session_start(intent)
     drinks: list[ParsedDrink] = []
     questions: list[Clarification] = []
     notes: list[str] = []
@@ -58,13 +81,17 @@ def assemble(intent: IntentResult, lookups: list[AbvLookup]) -> ParseResponse:
         if minutes_ago is not None and clock_time is not None:
             clock_time = None  # оба указаны - предпочитаем относительное время
         if minutes_ago is None and clock_time is None:
-            questions.append(
-                Clarification(
-                    field='time',
-                    question=f'Когда выпито: «{d.raw_description}»? Укажи время',
-                    drink_index=idx,
+            if session_start is not None:
+                # «начал час назад, выпил стакан» - напиток считается выпитым сейчас
+                minutes_ago = 0
+            else:
+                questions.append(
+                    Clarification(
+                        field='time',
+                        question=f'Когда выпито: «{d.raw_description}»? Укажи время',
+                        drink_index=idx,
+                    )
                 )
-            )
 
         # --- крепость: названа в фразе → найдена поиском → fallback-таблица ---
         if d.strength_percent is not None:
@@ -123,4 +150,4 @@ def assemble(intent: IntentResult, lookups: list[AbvLookup]) -> ParseResponse:
     else:
         status = 'empty'
 
-    return ParseResponse(status=status, drinks=drinks, questions=questions, notes=notes)
+    return ParseResponse(status=status, drinks=drinks, questions=questions, notes=notes, session_start=session_start)

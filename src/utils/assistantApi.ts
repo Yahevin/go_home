@@ -23,12 +23,13 @@ const mockParse = (message: string): Promise<ParseResponse> => {
         drinks: [],
         questions: [{ field: 'volume', question: 'Сколько именно и чего было выпито? Укажи объем', drink_index: null }],
         notes: [],
+        session_start: null,
       }
     : {
         status: 'parsed',
         drinks: [
           {
-            volume: 1.0,
+            volume: 0.8,
             strength: 5.0,
             percentage: 100,
             raw_description: 'два бокала пива',
@@ -48,6 +49,7 @@ const mockParse = (message: string): Promise<ParseResponse> => {
         ],
         questions: [],
         notes: ['крепость «пиво» взята из таблицы типичных значений: 5%'],
+        session_start: null,
       };
 
   return new Promise((resolve) => setTimeout(() => resolve(response), 2000));

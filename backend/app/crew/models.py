@@ -28,6 +28,9 @@ class IntentDrink(BaseModel):
 
 class IntentResult(BaseModel):
     drinks: list[IntentDrink] = Field(default_factory=list)
+    # «начал час назад» / «начал в 19:00» - точка начала сессии, а не время напитка
+    session_start_minutes_ago: int | None = None
+    session_start_clock_time: str | None = None
 
 
 class AbvLookup(BaseModel):

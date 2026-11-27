@@ -53,6 +53,7 @@ export const AssistantScreen = () => {
           drinks: response.drinks,
           questions: response.questions,
           notes: response.notes,
+          session_start: response.session_start ?? undefined,
         };
 
         appendMessage(assistantMessage);

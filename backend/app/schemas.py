@@ -39,8 +39,16 @@ class Clarification(BaseModel):
     drink_index: int | None = None
 
 
+class SessionStartInfo(BaseModel):
+    """Сдвиг якоря сессии из фразы («начал час назад») - фронт применяет к «началу»."""
+
+    minutes_ago: int | None = None
+    clock_time: str | None = None  # «HH:MM»
+
+
 class ParseResponse(BaseModel):
     status: Literal['parsed', 'needs_clarification', 'empty']
     drinks: list[ParsedDrink] = []
     questions: list[Clarification] = []
     notes: list[str] = []
+    session_start: SessionStartInfo | None = None

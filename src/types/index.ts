@@ -40,11 +40,18 @@ export type Clarification = {
 
 export type AssistantStatus = 'parsed' | 'needs_clarification' | 'empty';
 
+export type SessionStartInfo = {
+  // «начал час назад» / «начал в 19:00»: фронт сдвигает якорь «начало» сессии
+  minutes_ago: number | null;
+  clock_time: string | null; // «HH:MM»
+};
+
 export type ParseResponse = {
   status: AssistantStatus;
   drinks: ParsedDrink[];
   questions: Clarification[];
   notes: string[];
+  session_start: SessionStartInfo | null;
 };
 
 // сообщение переписки с ассистентом; сохраняется в LS
@@ -56,6 +63,7 @@ export type AssistantMessage = {
   drinks?: ParsedDrink[]; // только assistant
   questions?: Clarification[];
   notes?: string[];
+  session_start?: SessionStartInfo; // сдвиг якоря «начало» при внесении
   applied?: boolean; // напитки уже внесены в протокол — кнопка одноразовая
   isError?: boolean; // текст ошибки (сеть/таймаут) — не показываем LLM в истории
 };

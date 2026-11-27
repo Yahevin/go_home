@@ -80,6 +80,52 @@ def test_searched_disagreement_note():
     assert any('расходятся' in n and '6.8' in n and '7.3' in n for n in resp.notes)
 
 
+# ==== session_start: «начал час назад» - якорь сессии, а не время напитка ====
+
+
+def test_session_start_defaults_drink_to_now():
+    # «выпил стакан, начал час назад»: напиток - сейчас, якорь - час назад
+    intent = IntentResult(
+        drinks=[_drink(drink_name='пиво', minutes_ago=None, clock_time=None)],
+        session_start_minutes_ago=60,
+    )
+    resp = assemble(intent, [])
+    assert resp.session_start is not None
+    assert resp.session_start.minutes_ago == 60
+    assert resp.drinks[0].minutes_ago == 0
+    assert not any(q.field == 'time' for q in resp.questions)
+
+
+def test_session_start_clock_time_passthrough():
+    intent = IntentResult(drinks=[], session_start_clock_time='19:00')
+    resp = assemble(intent, [])
+    assert resp.session_start is not None
+    assert resp.session_start.clock_time == '19:00'
+    assert resp.status == 'empty'
+
+
+def test_session_start_invalid_clock_dropped():
+    intent = IntentResult(drinks=[], session_start_clock_time='25:99')
+    resp = assemble(intent, [])
+    assert resp.session_start is None
+
+
+def test_session_start_prefers_minutes_when_both():
+    intent = IntentResult(drinks=[], session_start_minutes_ago=90, session_start_clock_time='19:00')
+    resp = assemble(intent, [])
+    assert resp.session_start is not None
+    assert resp.session_start.minutes_ago == 90
+    assert resp.session_start.clock_time is None
+
+
+def test_explicit_drink_time_wins_over_session_start():
+    # явное «выпил полчаса назад» при «начал час назад» остается на напитке
+    intent = IntentResult(drinks=[_drink(minutes_ago=30)], session_start_minutes_ago=60)
+    resp = assemble(intent, [])
+    assert resp.drinks[0].minutes_ago == 30
+    assert resp.session_start is not None
+
+
 def test_unknown_strength_without_any_source_asks():
     intent = IntentResult(drinks=[_drink(drink_name='квасной эликсир')])
     resp = assemble(intent, [])
