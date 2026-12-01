@@ -11,7 +11,8 @@ class Settings(BaseSettings):
     # доступ к z.ai; ключ может быть пустым — тогда /parse честно ответит 503, а /healthz продолжит работать
     zai_api_key: str = ''
     zai_base_url: str = 'https://api.z.ai/api/coding/paas/v4'
-    zai_model: str = 'glm-5.3-flash'
+    # glm-5.4: по замерам быстрее и стабильнее flash (меньше ретраев на структурированном выводе)
+    zai_model: str = 'glm-5.4'
     # встроенный веб-поиск Coding Plan (MCP-сервер web_search_prime)
     zai_search_mcp_url: str = 'https://api.z.ai/api/mcp/web_search_prime/mcp'
 

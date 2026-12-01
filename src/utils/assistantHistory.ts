@@ -1,4 +1,5 @@
 import { AssistantMessage, AssistantTurn } from 'src/types';
+import { useStore } from 'src/hooks/useStore';
 
 const HISTORY_LIMIT = 12;
 
@@ -11,6 +12,14 @@ const drinkTimeLabel = (item: { minutes_ago: number | null; clock_time: string |
   return item.clock_time ?? 'время не указано';
 };
 
+// доля из живого протокола (ручные правки и допития), а не из протухшего сообщения чата -
+// чтобы LLM считал продолжения от актуального состояния стакана
+const livePercentage = (item: { drink_uid: string; percentage: number }): number => {
+  const existing = useStore.getState().drinks.find((drink) => drink.uid === item.drink_uid);
+
+  return existing ? existing.percentage : item.percentage;
+};
+
 // сводка assistant-сообщения для контекста LLM: вопросы, заметки и напитки одной строкой
 const summarize = (message: AssistantMessage): string => {
   const parts = [
@@ -19,7 +28,7 @@ const summarize = (message: AssistantMessage): string => {
     ...(message.notes ?? []),
     ...(message.drinks ?? []).map(
       (item) =>
-        `[#${item.drink_uid}] ${item.volume} л, ${item.strength}%, выпито ${item.percentage}%, ${drinkTimeLabel(item)}`
+        `[#${item.drink_uid}] ${item.volume} л, ${item.strength}%, выпито ${livePercentage(item)}%, ${drinkTimeLabel(item)}`
     ),
   ];
 

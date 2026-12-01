@@ -1,9 +1,13 @@
 """Оркестратор: intent-агент → (для неизвестных напитков) MCP-поиск + searcher-агент → модуль return."""
 
 import asyncio
+import logging
+import time
 from copy import deepcopy
 
 from crewai import Crew
+
+latency_log = logging.getLogger('latency')
 
 from app.config import settings
 from app.crew.assembler import assemble
@@ -15,6 +19,12 @@ from app.schemas import ParseResponse, Turn
 
 # crewai-объекты не потокобезопасны — сериализуем kickoff'ы (для персонального приложения этого достаточно)
 _semaphore = asyncio.Semaphore(1)
+
+# runtime-кеш крепостей: экзотика ищется веб-поиском один раз, повторные упоминания
+# того же напитка идут мгновенно (самая медленная пара стадий search+extract исчезает).
+# Крепости у партий гуляют в пределах процента - стирать кеш нечего.
+_abv_cache: dict[str, AbvLookup] = {}
+_ABV_CACHE_LIMIT = 500
 
 
 class ZaiKeyMissingError(RuntimeError):
@@ -62,12 +72,17 @@ async def run_parse(message: str, history: list[Turn] | None = None) -> ParseRes
     if not settings.zai_api_key:
         raise ZaiKeyMissingError('ZAI_API_KEY не настроен')
 
+    stages: dict[str, float] = {}
+    started = time.perf_counter()
+
     # 1) intent: раскладываем фразу на напитки (с контекстом диалога)
     async with _semaphore:
+        t = time.perf_counter()
         result = await asyncio.to_thread(
             _intent_crew().kickoff,
             inputs={'message': message, 'dialog': build_dialog(history)},
         )
+        stages['intent'] = time.perf_counter() - t
     intent: IntentResult | None = result.pydantic
     if not isinstance(intent, IntentResult):
         raise RuntimeError('intent-агент не вернул структурированный результат')
@@ -76,41 +91,66 @@ async def run_parse(message: str, history: list[Turn] | None = None) -> ParseRes
     # (смешанная фраза «привет, выпил пива» приоритетнее как разбор напитков)
     if intent.is_small_talk and not intent.drinks:
         async with _semaphore:
+            t = time.perf_counter()
             result = await asyncio.to_thread(
                 _chat_crew().kickoff,
                 inputs={'message': message, 'dialog': build_dialog(history)},
             )
+            stages['chat'] = time.perf_counter() - t
         chat: ChatReply | None = result.pydantic
         reply = chat.text.strip() if isinstance(chat, ChatReply) and chat.text.strip() else None
 
         if reply:
+            latency_log.info('total=%.1fs %s', time.perf_counter() - started, _fmt(stages))
             return ParseResponse(status='chat', reply=reply)
 
-    # 2) поиск: только напитки без крепости И без попадания в fallback-таблицу,
-    # не больше max_search_lookups; запросы летят параллельно
+    # 2) поиск: только напитки без крепости, без попадания в fallback-таблицу и без кеша
     unknown = [
         d
         for d in intent.drinks
-        if d.strength_percent is None and fallback_abv(d.drink_name) is None
+        if d.strength_percent is None and fallback_abv(d.drink_name) is None and d.drink_name.lower() not in _abv_cache
     ][: settings.max_search_lookups]
-    lookups: list[AbvLookup] = []
+    lookups: list[AbvLookup] = [
+        _abv_cache[d.drink_name.lower()]
+        for d in intent.drinks
+        if d.strength_percent is None and d.drink_name.lower() in _abv_cache
+    ]
     if unknown:
+        t = time.perf_counter()
         snippets = await asyncio.gather(
             *(zai_web_search(build_search_queries(d.drink_name, d.kind_hint)) for d in unknown),
             return_exceptions=True,
         )
+        stages['search'] = time.perf_counter() - t
+        # сниппеты режем: extract с длинным входом дольше генерирует и сильнее ловит
+        # вариативность провайдера, а крепость видна в первых строках выдачи
         search_context = '\n\n'.join(
             f'Напиток: «{d.drink_name}»\n'
-            + (snippet if isinstance(snippet, str) else f'Поиск не удался: {snippet}')
+            + (snippet[:1500] if isinstance(snippet, str) else f'Поиск не удался: {snippet}')
             for d, snippet in zip(unknown, snippets)
         )
 
         # searcher-агент без тулов: один LLM-вызов извлечения крепости из готовой выдачи
         async with _semaphore:
+            t = time.perf_counter()
             result = await asyncio.to_thread(_searcher_crew().kickoff, inputs={'search_results': search_context})
+            stages['extract'] = time.perf_counter() - t
         searched: AbvLookupList | None = result.pydantic
         if isinstance(searched, AbvLookupList):
-            lookups = searched.results
+            lookups.extend(searched.results)
+
+        # найденное складываем в кеш по имени напитка из запроса (assembler сшивает по нему же)
+        by_name = {l.drink_name.lower(): l for l in searched.results} if isinstance(searched, AbvLookupList) else {}
+        for d in unknown:
+            hit = by_name.get(d.drink_name.lower())
+            if hit and len(_abv_cache) < _ABV_CACHE_LIMIT:
+                _abv_cache[d.drink_name.lower()] = hit
 
     # 3) модуль return: детерминированная сборка
+    latency_log.info('total=%.1fs %s', time.perf_counter() - started, _fmt(stages))
+
     return assemble(intent, lookups)
+
+
+def _fmt(stages: dict[str, float]) -> str:
+    return ' '.join(f'{name}={value:.1f}s' for name, value in stages.items())

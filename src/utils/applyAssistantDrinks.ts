@@ -60,8 +60,8 @@ export const applyAssistantDrinks = (messageId: string, pickedTimestamp?: number
   // перечитываем стор: якорь мог добавиться/сдвинуться
   const { setDrinks, markMessageApplied } = useStore.getState();
 
-  // продолжение контейнера («допил тот стакан») суммирует долю в существующую запись;
-  // новый стакан - добавляется. Время применяется только к новым записям.
+  // продолжение контейнера («допил тот стакан») - ОБНОВЛЕНИЕ состояния: абсолютная доля
+  // и время последнего события заменяют прежние; новый стакан - добавляется записью
   const nextDrinks = [...useStore.getState().drinks];
 
   message.drinks.forEach((item) => {
@@ -70,7 +70,8 @@ export const applyAssistantDrinks = (messageId: string, pickedTimestamp?: number
     if (idx >= 0) {
       nextDrinks[idx] = {
         ...nextDrinks[idx],
-        percentage: Math.min(100, nextDrinks[idx].percentage + item.percentage),
+        percentage: Math.min(100, Math.max(0, item.percentage)),
+        timestamp: resolveRelativeTimestamp(item, pickedTimestamp),
       };
     } else {
       nextDrinks.push({

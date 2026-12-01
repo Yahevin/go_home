@@ -13,6 +13,9 @@ from app.schemas import ParseRequest, ParseResponse
 for noisy in ('httpx', 'litellm', 'crewai'):
     logging.getLogger(noisy).setLevel(logging.WARNING)
 
+# секундомер стадий пайплайна: узкие места видно сразу
+logging.basicConfig(level=logging.INFO, format='%(asctime)s %(name)s %(message)s')
+
 app = FastAPI(title='go-home assistant', version='0.1.0')
 limiter = RateLimiter(settings.rate_limit_per_hour, settings.rate_limit_burst_per_minute)
 
