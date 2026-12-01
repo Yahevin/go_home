@@ -21,8 +21,12 @@ export const DrinksList = ({ isBare = false }: Props) => {
   const drinks = useStore((state) => state.drinks);
   const [editingId, setEditingId] = useState<string | null>(null);
 
-  // новые записи сверху; копия, чтобы не мутировать порядок хранения
-  const sorted = [...drinks].sort((a, b) => b.timestamp - a.timestamp);
+  // новые записи сверху; копия, чтобы не мутировать порядок хранения.
+  // При равном времени «начало» уходит ниже: оно хронологически раньше напитка
+  // (якорь создается временем первой записи)
+  const sorted = [...drinks].sort(
+    (a, b) => b.timestamp - a.timestamp || Number(isSessionStart(a)) - Number(isSessionStart(b))
+  );
   const editedItem = drinks.find((item) => item.id === editingId) ?? null;
 
   const list = (
