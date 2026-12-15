@@ -67,6 +67,7 @@ export const SelectLevelScreen = () => {
         {isVisibleTips && <DescriptionWeight>{text.HOW_CONCENTRATION_COUNTS}</DescriptionWeight>}
 
         <RadioGroup name="level-select" value={level} onChange={handleChange} row sx={SX}>
+          <FormControlLabel value={levelTableKeys.e} control={<RadioBtn content={'🐝️'} />} label="" />
           <FormControlLabel value={levelTableKeys.a} control={<RadioBtn content={'🦊️'} />} label="" />
           <FormControlLabel value={levelTableKeys.b} control={<RadioBtn content={'🐴️'} />} label="" />
           <FormControlLabel value={levelTableKeys.c} control={<RadioBtn content={'👾'} />} label="" />

@@ -1,6 +1,7 @@
 import { LevelKeys } from 'src/constants/levels';
 
 const text: Record<`description_${LevelKeys}`, string> = {
+  description_e: 'Минимальный уровень, для нежных созданий и хрупких натур',
   description_a: 'Начальный уровень, подходит для неофитов',
   description_b: 'Средний уровень, подходит любителям и осторожным игрокам',
   description_c: 'Продвинутый уровень, для крепко сложенных господ',

@@ -21,6 +21,7 @@ export const Button: ButtonType = styled(ButtonShared)`
 export const SX: SxProps = {
   marginTop: '32px',
   justifyContent: 'center',
+  flexWrap: 'wrap',
 
   '& .MuiFormControlLabel-root:last-child': {
     marginRight: 0,
