@@ -14,11 +14,17 @@ type Props = {
   onSend: (value: string) => void;
 };
 
-// поле ввода на фиолетовом фоне, в духе pickerTextFieldSx из TimeSelect
+// поле ввода на фиолетовом фоне, в духе pickerTextFieldSx из TimeSelect.
+// Паддинги жмем (MUI дефолт 16.5px 14px - на телефоне поле раздувало),
+// шрифт 16px оставляем: мельче - iOS зумит страницу при фокусе
 const inputSX: SxProps = {
   width: '100%',
 
+  '& .MuiOutlinedInput-root': {
+    padding: '8px 12px',
+  },
   '& .MuiInputBase-input': {
+    padding: 0,
     color: colors.white,
     fontFamily: 'Kode Mono, monospace',
   },
@@ -51,6 +57,8 @@ export const ChatInput = ({ disabled, onSend }: Props) => {
         <TextField
           fullWidth
           multiline
+          // фиксированные 3 строки: текст виден целиком, без прыжков высоты
+          minRows={3}
           maxRows={3}
           value={value}
           disabled={disabled}
@@ -68,7 +76,13 @@ export const ChatInput = ({ disabled, onSend }: Props) => {
         {value.length > 450 && <Counter $error={tooLong}>{`${value.length}/${MAX_LENGTH}`}</Counter>}
       </FieldWrap>
 
-      <SendButton aria-label={text.ASSISTANT_SEND} title={text.ASSISTANT_SEND} disabled={!canSend} onClick={submit}>
+      <SendButton
+        size="small"
+        aria-label={text.ASSISTANT_SEND}
+        title={text.ASSISTANT_SEND}
+        disabled={!canSend}
+        onClick={submit}
+      >
         <SendIcon />
       </SendButton>
     </InputRow>

@@ -1,6 +1,7 @@
 import React from 'react';
 import text from 'src/constants/text';
-import { Wrap } from './styles';
+import { APP_VERSION } from 'src/constants/common';
+import { Wrap, Version } from './styles';
 import { NextButton } from 'src/shared/NextButton';
 
 export const IntoxicationInfo = () => {
@@ -15,6 +16,10 @@ export const IntoxicationInfo = () => {
       </Wrap>
 
       <NextButton />
+
+      <Version>
+        {text.APP_VERSION_LABEL} {APP_VERSION}
+      </Version>
     </>
   );
 };

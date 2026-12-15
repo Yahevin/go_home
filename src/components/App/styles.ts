@@ -18,6 +18,12 @@ export const Content = styled.main`
   flex-direction: column;
   align-items: center;
   padding: 150px 40px 100px 40px;
+
+  // на телефоне боковые и вертикальные отступы съедали треть экрана -
+  // контент (и чат в первую очередь) должен занимать почти всю ширину
+  @media (max-width: 600px) {
+    padding: 120px 16px 40px;
+  }
 `;
 
 export const Footer = styled.footer`

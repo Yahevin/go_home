@@ -30,6 +30,7 @@ const text = {
   HIDE_TIPS: 'Скрыть подсказки',
   // intoxication page
   INFO_TITLE: 'Что значат цифры сверху',
+  APP_VERSION_LABEL: 'Версия',
   INFO_DESCRIPTION:
     'менее 0,3 ‰ — отсутствие влияния алкоголя;' +
     'от 0,3 до 0,5 ‰ — незначительное влияние алкоголя;' +

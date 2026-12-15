@@ -1,6 +1,6 @@
 {
   "name": "go_home",
-  "version": "1.0.0",
+  "version": "1.2.0",
   "description": "alcohol counter",
   "repository": "git@github.com:Yahevin/go_home.git",
   "author": "Yahevin <Yahevin15@gmail.com>",
@@ -8,6 +8,7 @@
   "private": true,
   "scripts": {
     "start": "react-scripts start",
+    "dev": "./dev.sh",
     "build": "react-scripts build"
   },
   "dependencies": {

@@ -9,8 +9,13 @@ export const List = styled.div`
   gap: 12px;
 
   max-height: 50dvh;
-  margin: 12px 0;
+  margin: 8px 0;
   overflow-y: auto;
+
+  // на телефоне чату отдаем больше высоты - десктопу хватает и половины
+  @media (max-width: 600px) {
+    max-height: 60dvh;
+  }
 `;
 
 export const Greeting = styled.div`
