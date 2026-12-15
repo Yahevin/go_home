@@ -5,12 +5,9 @@ import { ParsedDrink, SessionStartInfo } from 'src/types';
 import { useStore } from 'src/hooks/useStore';
 import { updateConcentration } from 'src/utils/updateConcentration';
 import { updateDrink } from 'src/utils/updateDrink';
-import { isSessionStart, makeStartRecord } from 'src/utils/sessionRecord';
+import { getLatestAnchor, makeStartRecord } from 'src/utils/sessionRecord';
+import { isNewWaveNeeded } from 'src/utils/sessionExpiry';
 import { resolvePickedTimestamp } from 'src/utils/resolvePickedTime';
-import { HOUR } from 'src/constants/common';
-
-// окно живой сессии - как у getActualNotes: якорь старше этого от нового напитка - прошлая сессия
-const SESSION_WINDOW = 8 * HOUR;
 
 // относительное время из ответа бекенда: минуты назад или «HH:MM» (будущее = вчера, как у пикера).
 // Оба поля пустые = время не распознано: фронт спросил пикером, timestamp приходит параметром
@@ -31,35 +28,33 @@ export const resolveRelativeTimestamp = (
 };
 
 // жизненный цикл якоря «начало»:
-// - явное «начал час назад» из фразы побеждает всегда (сдвиг/создание);
-// - якоря нет - создаем временем первого вносимого напитка (не «сейчас»);
-// - якорь протух (новый напиток дальше 8ч окна и старые записи не свежее) - переезжает на новый напиток:
-//   иначе дефицит выведения капает сутками и съедает свежее выпитое
+// - явное «начал час назад» из фразы задает время якоря, но не позже первого
+//   вносимого напитка (запись-свидетель важнее слов); трезвость до заявленного
+//   начала дольше часа - новая волна со своим якорем, иначе правится якорь
+//   текущей волны (история прежних волн не переписывается);
+// - без заявления: якоря нет или трезвость до нового напитка длилась больше
+//   часа - новая волна, свежий якорь временем первого напитка
 const applyAnchor = (firstNewTs: number, sessionStart?: SessionStartInfo) => {
-  const { drinks, setDrinks } = useStore.getState();
+  const { drinks, level, weight, setDrinks } = useStore.getState();
 
-  if (sessionStart) {
-    const anchor = drinks.find(isSessionStart);
-    const timestamp = resolveRelativeTimestamp(sessionStart);
+  const statedTs = sessionStart ? Math.min(resolveRelativeTimestamp(sessionStart), firstNewTs) : null;
 
-    if (anchor) {
-      updateDrink({ ...anchor, timestamp });
+  if (statedTs != null) {
+    if (isNewWaveNeeded({ drinks, level, weight, fromTs: statedTs })) {
+      setDrinks([...drinks, makeStartRecord(statedTs)]);
     } else {
-      setDrinks([...drinks, makeStartRecord(timestamp)]);
+      const anchor = getLatestAnchor(drinks);
+
+      if (anchor) {
+        updateDrink({ ...anchor, timestamp: statedTs });
+      }
     }
 
     return;
   }
 
-  const anchor = drinks.find(isSessionStart);
-  const hasRecentDrinks = drinks.some(
-    (drink) => !isSessionStart(drink) && firstNewTs - drink.timestamp < SESSION_WINDOW
-  );
-
-  if (!anchor) {
+  if (isNewWaveNeeded({ drinks, level, weight, fromTs: firstNewTs })) {
     setDrinks([...drinks, makeStartRecord(firstNewTs)]);
-  } else if (firstNewTs - anchor.timestamp > SESSION_WINDOW && !hasRecentDrinks) {
-    updateDrink({ ...anchor, timestamp: firstNewTs });
   }
 };
 

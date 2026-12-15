@@ -1,11 +1,14 @@
 import { useStore } from 'src/hooks/useStore';
-import { isSessionStart, makeStartRecord } from 'src/utils/sessionRecord';
+import { makeStartRecord } from 'src/utils/sessionRecord';
+import { isNewWaveNeeded } from 'src/utils/sessionExpiry';
 
-// фиксирует точку отсчета сессии («Приступим!»); повторный вызов ничего не меняет
+// фиксирует точку отсчета сессии («Приступим!»): свежий якорь, если сессии
+// еще не было или трезвость затянулась больше часа; живую сессию не трогает
 export const startSession = () => {
-  const { drinks, setDrinks } = useStore.getState();
+  const { drinks, level, weight, setDrinks } = useStore.getState();
+  const timestamp = new Date().getTime();
 
-  if (drinks.some(isSessionStart)) return;
+  if (!isNewWaveNeeded({ drinks, level, weight, fromTs: timestamp })) return;
 
-  setDrinks([...drinks, makeStartRecord(new Date().getTime())]);
+  setDrinks([...drinks, makeStartRecord(timestamp)]);
 };

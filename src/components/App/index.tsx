@@ -1,6 +1,7 @@
 import React, { useMemo } from 'react';
 import { stage } from 'src/constants/stages';
 import { useStore } from 'src/hooks/useStore';
+import { useSessionWatcher } from 'src/hooks/useSessionWatcher';
 import { SideMenu } from 'src/components/SideMenu';
 import { InitialScreen } from 'src/components/InitialScreen';
 import { PrepareScreen } from 'src/components/PrepareScreen';
@@ -14,6 +15,9 @@ import { Content, Wrap } from './styles';
 
 export const App = () => {
   const currentStage = useStore((state) => state.currentStage);
+
+  // повторный вход из фона: просроченная сессия должна завершаться, как при загрузке
+  useSessionWatcher();
 
   const getScreen = useMemo(() => {
     switch (currentStage) {

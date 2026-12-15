@@ -54,8 +54,11 @@ export const MenuContent = () => {
     const { drinks, setDrinks } = useStore.getState();
     const last = drinks[drinks.length - 1];
 
-    // «начало» не отменяем: без него сессия теряет точку отсчета
-    if (last && !isSessionStart(last)) {
+    // якорь волны без напитков убираем вместе с волной; единственное «начало»
+    // не отменяем - без него сессия теряет точку отсчета
+    const hasEarlierAnchor = drinks.slice(0, -1).some(isSessionStart);
+
+    if (last && (!isSessionStart(last) || hasEarlierAnchor)) {
       setDrinks(drinks.slice(0, -1));
     }
     updateConcentration();

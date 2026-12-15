@@ -25,17 +25,34 @@ export const computeConcentration = ({ drinks, level, weight, untilTs = new Date
     return { alcoholVolume: 0, concentration: 0 };
   }
 
-  // точка вычитания - «начало» сессии (без него - первый напиток, как раньше);
-  // напиток раньше «начала» зажимает якорь на себя, чтобы не было фантомного дефицита
-  const start = drinks.find(isSessionStart) ?? null;
-  const anchor = start ? Math.min(start.timestamp, notes[0].timestamp) : notes[0].timestamp;
+  // точки «начало» делят протокол на волны застолий; волна напитка - ближайший
+  // якорь не позже него. Напитки до первого якоря идут без него (легаси-данные)
+  const anchors = drinks
+    .filter(isSessionStart)
+    .map((item) => item.timestamp)
+    .sort((a, b) => a - b);
+  const anchorOf = (ts: number): number | null => {
+    let result: number | null = null;
 
-  // дефицит за [начало → первый напиток] нулем не зажимается:
-  // моделирует выпитое до открытия приложения и поглощается первым напитком
-  const preGap = notes[0].timestamp - anchor;
-  let acc = preGap > 0 ? -getResurrection({ delay: preGap, level, weight }) : 0;
+    for (const anchor of anchors) {
+      if (anchor <= ts) result = anchor;
+    }
+
+    return result;
+  };
+
+  let acc = 0;
 
   notes.forEach((item, index) => {
+    const anchor = anchorOf(item.timestamp);
+    const prevAnchor = index > 0 ? anchorOf(notes[index - 1].timestamp) : null;
+
+    // первый напиток волны: дефицит [якорь → напиток] нулем не зажимается -
+    // моделирует выпитое до внесения; напиток раньше якоря - дефицита нет
+    if (anchor !== null && anchor !== prevAnchor && item.timestamp > anchor) {
+      acc -= getResurrection({ delay: item.timestamp - anchor, level, weight });
+    }
+
     const val = getAlcoholVolume({ volume: item.volume, strength: item.strength });
     const nextTimestamp = notes[index + 1]?.timestamp ?? untilTs;
 

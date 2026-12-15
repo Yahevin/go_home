@@ -6,6 +6,7 @@ import { levelTableKeys } from 'src/constants/levels';
 import { migrateDrinks } from 'src/utils/migrateDrinks';
 import { computeConcentration } from 'src/utils/computeConcentration';
 import { isSessionStart, makeStartRecord } from 'src/utils/sessionRecord';
+import { isSessionExpired } from 'src/utils/sessionExpiry';
 
 type Session = {
   drinks: Drink[];
@@ -13,7 +14,7 @@ type Session = {
   concentration: number;
 };
 
-// решает судьбу сессии при запуске: чистый лист с приветствием или продолжение
+// решает судьбу сессии при запуске: чистый лист, приветствие с историей или продолжение
 export const initSession = (): Session => {
   const drinks = migrateDrinks();
 
@@ -25,10 +26,9 @@ export const initSession = (): Session => {
   // стор еще не создан - уровень и вес читаем напрямую из хранилища
   const level = store.get(selected_level) ?? levelTableKeys.b;
   const weight = store.get(selected_weight) ?? 80;
-  const { concentration } = computeConcentration({ drinks, level, weight });
 
-  // уровень по формуле дошел до нуля - данные просрочены, начинаем заново
-  if (concentration <= 0) {
+  // протрезвели давно (больше окна сессии) - данные просрочены, начинаем заново
+  if (isSessionExpired({ drinks, level, weight })) {
     store.set(drinksKey, []);
     store.set(assistant_history, []); // сессия закончилась - диалог ассистента не переживаем
 
@@ -37,15 +37,24 @@ export const initSession = (): Session => {
 
   // легаси-записи без «начала»: синтезируем отметку по времени первой записи;
   // якорь совпадает с первым напитком, поэтому цифры не меняются
+  let result = drinks;
+
   if (!drinks.some(isSessionStart)) {
     const firstTs = Math.min(...drinks.map((item) => item.timestamp));
-    const withStart = [makeStartRecord(firstTs), ...drinks];
+    result = [makeStartRecord(firstTs), ...drinks];
 
-    store.set(drinksKey, withStart);
+    store.set(drinksKey, result);
+  }
 
-    return { drinks: withStart, stage: stage.PREPARE_TO_INPUT, concentration };
+  const { concentration } = computeConcentration({ drinks: result, level, weight });
+
+  // трезв, но история свежая (в окне сессии): приветствие без стирания -
+  // клик по «Приступим!» проставит якорь новой волны (или продолжит текущую,
+  // если трезвость короче часа)
+  if (concentration <= 0) {
+    return { drinks: result, stage: stage.INITIAL, concentration: 0 };
   }
 
   // живая сессия - сразу к вводу
-  return { drinks, stage: stage.PREPARE_TO_INPUT, concentration };
+  return { drinks: result, stage: stage.PREPARE_TO_INPUT, concentration };
 };

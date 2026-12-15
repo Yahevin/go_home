@@ -12,7 +12,8 @@ export const getGraphData = () => {
   const now = new Date().getTime();
   const { level, drinks } = useStore.getState();
 
-  const start = drinks.find(isSessionStart) ?? null;
+  const start = drinks.filter(isSessionStart).map((item) => item.timestamp);
+  const startTs = start.length > 0 ? Math.min(...start) : null;
 
   // вершины ломаной - моменты выпивания; подпись: что именно выпито в этот момент
   const labelByTs = new Map<number, string>();
@@ -30,8 +31,8 @@ export const getGraphData = () => {
   // между вершинами модель линейная: скачок на выпитое, спад на нейтрализацию
   const eventTs = [...labelByTs.keys()].sort((a, b) => a - b);
   const history: GraphPoint[] = [
-    // базовая точка: «начало» сессии (без него - чуть до первой записи)
-    { ts: start ? start.timestamp : eventTs[0] - 1, concentration: 0 },
+    // базовая точка: первое «начало» протокола (без него - чуть до первой записи)
+    { ts: startTs ?? eventTs[0] - 1, concentration: 0 },
     ...eventTs.map((ts) => ({
       ts,
       concentration: getConcentration(ts).concentration,
